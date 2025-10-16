@@ -1,0 +1,6 @@
+Backend Framework: Node.js with Express.js
+Database: PostgreSQL + Redis
+Authentication: JWT + bcrypt
+API Documentation: Swagger/OpenAPI
+Testing: Jest + Supertest
+Deployment: Docker + AWS/Heroku

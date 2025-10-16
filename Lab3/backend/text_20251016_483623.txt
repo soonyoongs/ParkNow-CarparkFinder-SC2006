@@ -1,0 +1,15 @@
+┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
+│   Presentation  │    │   App Logic      │    │  System Objects │
+│   Layer         │    │   (Controllers)  │    │   (Models)      │
+├─────────────────┤    ├──────────────────┤    ├─────────────────┤
+│ • Authentication│    │ • AuthControl    │    │ • User          │
+│ • GPS Interface │    │ • CarparkControl │    │ • Carpark       │
+│ • Main UI       │    │ • TimerControl   │    │ • ParkingSession│
+└─────────────────┘    └──────────────────┘    └─────────────────┘
+         ↓                       ↓                       ↓
+┌─────────────────────────────────────────────────────────────────┐
+│                    Persistent Data Layer                        │
+│                    • Database (MySQL/PostgreSQL)                │
+│                    • Redis (Caching)                            │
+│                    • External APIs                              │
+└─────────────────────────────────────────────────────────────────┘

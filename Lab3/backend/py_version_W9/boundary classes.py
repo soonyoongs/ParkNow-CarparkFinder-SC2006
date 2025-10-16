@@ -9,7 +9,6 @@ class GPSInterface:
         }
     
     def send_location(self, location: Dict) -> bool:
-        # 模拟发送位置数据
         print(f"Location sent: {location}")
         return True
     

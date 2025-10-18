@@ -69,9 +69,9 @@ form{
     }
 
 #map{
-  height: 400px;
+  height: 500px;
   width: 100%;
-  margin-top: 20px;
+  borderRadius: "10px";
     }
 
 main {
@@ -137,3 +137,4 @@ main {
       border: 2px solid #ccc;
       border-radius: 8px;
     }
+

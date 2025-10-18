@@ -1,0 +1,72 @@
+import React, { useState } from "react";
+
+export const LoginUI = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      const response = await fetch("http://localhost:5000/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setMessage("✅ Login successful!");
+        localStorage.setItem("token", data.token); // save token
+      } else {
+        setMessage("❌ Invalid email or password");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      setMessage("⚠️ Server error. Please try again.");
+    }
+  };
+
+  return (
+    <div className="login-page">
+      <header>Login</header>
+
+      <form id="loginForm" className="login-form" onSubmit={handleSubmit}>
+        <label>Email address</label>
+        <input
+          type="email"
+          id="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Enter your email (e.g.: abc@gmail.com)"
+          required
+        />
+        <br />
+
+        <label>Password</label>
+        <input
+          type="password"
+          id="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+          required
+        />
+        <br />
+
+        <a href="/createacc" style={{ float: "left" }}>
+          Create account
+        </a>
+        <br />
+
+        <button type="submit" id="loginBtn">
+          Login
+        </button>
+      </form>
+
+      {message && <p style={{ marginTop: "10px" }}>{message}</p>}
+    </div>
+  );
+};

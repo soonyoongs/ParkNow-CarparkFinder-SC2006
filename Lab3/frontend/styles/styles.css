@@ -74,6 +74,44 @@ form{
   borderRadius: "10px";
     }
 
+.search-container {
+  display: flex;
+  align-items: center;
+  justify-content: center; /* center the search bar horizontally */
+  margin: 10px 0;
+  width: 100%;
+}
+
+.search-bar {
+  padding: 8px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  width: 60%;
+  margin-bottom: 10px;
+}
+
+/* Legend box */
+.legend {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+}
+
+.legend h4 {
+  margin-bottom: 5px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.legend div {
+  margin: 3px 0;
+  font-size: 13px;
+}
+
 main {
   max-width: 800px;
   margin: 30px auto;
@@ -137,4 +175,5 @@ main {
       border: 2px solid #ccc;
       border-radius: 8px;
     }
+
 

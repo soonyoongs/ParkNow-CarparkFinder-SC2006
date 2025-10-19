@@ -45,9 +45,9 @@ const carparkController = new CarparkController(carparkService);
 const parkingController = new ParkingController(parkingSessionService);
 
 // Routes
-app.use('/api/auth', require('./routes(auth)')(authController));
-app.use('/api/carpark', require('./routes(carpark)')(carparkController));
-app.use('/api/parking', require('./routes(parking)')(parkingController));
+app.use('/api/auth', require('./routes/auth')(authController));
+app.use('/api/carpark', require('./routes/carpark')(carparkController));
+app.use('/api/parking', require('./routes/parking')(parkingController));
 
 // Health check
 app.get('/health', (req, res) => {

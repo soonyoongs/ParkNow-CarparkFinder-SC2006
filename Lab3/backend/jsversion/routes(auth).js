@@ -9,3 +9,4 @@ module.exports = (authController) => {
   
   return router;
 };
+console.log('auth route loaded');

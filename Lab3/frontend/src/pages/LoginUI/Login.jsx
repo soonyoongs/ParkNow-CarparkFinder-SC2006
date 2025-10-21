@@ -4,6 +4,7 @@ export const LoginUI = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,6 +21,9 @@ export const LoginUI = () => {
       if (data.success) {
         setMessage("✅ Login successful!");
         localStorage.setItem("token", data.token); // save token
+        
+        // 👇 Redirect to Home page after 1 second
+        setTimeout(() => navigate("/home"), 1000);
       } else {
         setMessage("❌ Invalid email or password");
       }

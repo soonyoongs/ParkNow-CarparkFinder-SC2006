@@ -23,7 +23,7 @@ export const LoginUI = () => {
         localStorage.setItem("token", data.token); // save token
         
         // 👇 Redirect to Home page after 1 second
-        setTimeout(() => navigate("/home"), 1000);
+        setTimeout(() => navigate("/CarparkMap"), 1000);
       } else {
         setMessage("❌ Invalid email or password");
       }

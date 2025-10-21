@@ -1,18 +1,36 @@
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  useMap,
+} from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-// Function to convert SVY21 → WGS84 (same as your svy21ToWgs84)
+// 🧮 Replace with your real conversion logic
 function svy21ToWgs84(x, y) {
-  // Placeholder — use your real conversion function here
-  return { lat: y / 100000, lng: x / 100000 }; 
+  return { lat: y / 100000, lng: x / 100000 };
+}
+
+// 📍 Fly map to selected carpark
+function FlyToLocation({ position }) {
+  const map = useMap();
+  useEffect(() => {
+    if (position) map.flyTo(position, 18);
+  }, [position, map]);
+  return null;
 }
 
 export default function CarparkMap() {
   const [carparks, setCarparks] = useState([]);
+  const [filtered, setFiltered] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // 🗂️ Fetch carpark info + availability
   useEffect(() => {
     async function fetchCarparks() {
       try {
@@ -53,6 +71,7 @@ export default function CarparkMap() {
           .filter((cp) => cp.latitude && cp.longitude);
 
         setCarparks(merged);
+        setFiltered(merged);
       } catch (err) {
         console.error("Error fetching carparks:", err);
         alert("Failed to load carpark data.");
@@ -64,36 +83,107 @@ export default function CarparkMap() {
     fetchCarparks();
   }, []);
 
-  if (loading) return <p>Loading carparks...</p>;
+  // 🔍 Search behavior (replaces setupSearch)
+  const handleSearch = () => {
+    if (!carparks.length) {
+      alert("Carpark data not loaded yet, please wait.");
+      return;
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+    const results = carparks.filter((cp) =>
+      cp.car_park_no.toLowerCase().includes(query)
+    );
+
+    if (results.length === 0) {
+      alert("No carparks found.");
+    }
+
+    setFiltered(results);
+  };
+
+  // 🧭 Center map and highlight selected carpark
+  const selectCarpark = (carparkNo) => {
+    const cp = carparks.find((c) => c.car_park_no === carparkNo);
+    if (cp) setSelected([cp.latitude, cp.longitude]);
+  };
+
+  if (loading) return <p className="p-4">Loading carparks...</p>;
 
   return (
-    <div style={{ height: "100vh", width: "100%" }}>
-      <MapContainer
-        center={[1.3521, 103.8198]} // Singapore
-        zoom={12}
-        style={{ height: "100%", width: "100%" }}
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution="&copy; OpenStreetMap contributors"
+    <div className="flex flex-col h-screen">
+      {/* 🔍 Search bar */}
+      <div className="p-3 bg-gray-100 flex items-center gap-2 shadow-md">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search by carpark number..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="flex-1 p-2 border rounded"
         />
-        {carparks.map((cp) => (
-          <Marker key={cp.car_park_no} position={[cp.latitude, cp.longitude]}>
-            <Popup>
-              <b>{cp.car_park_no}</b><br />
-              Type: {cp.car_park_type}<br />
-              System: {cp.type_of_parking_system}<br />
-              Free Parking: {cp.free_parking}<br />
-              Night Parking: {cp.night_parking}<br />
-              Available Lots: {cp.lots_available}
-              <br />
-              <button onClick={() => alert(`Selected ${cp.car_park_no}`)}>
-                Details
-              </button>
-            </Popup>
-          </Marker>
+        <button
+          id="search-btn"
+          onClick={handleSearch}
+          className="bg-blue-600 text-white px-4 py-2 rounded"
+        >
+          Search
+        </button>
+      </div>
+
+      {/* 🔎 Search results list */}
+      <ul
+        id="search-results"
+        className="max-h-40 overflow-y-auto bg-white shadow-inner text-sm"
+      >
+        {filtered.map((cp) => (
+          <li
+            key={cp.car_park_no}
+            onClick={() => selectCarpark(cp.car_park_no)}
+            className="p-2 border-b hover:bg-blue-50 cursor-pointer"
+          >
+            Carpark: <b>{cp.car_park_no}</b> | Available: {cp.lots_available}
+          </li>
         ))}
-      </MapContainer>
+      </ul>
+
+      {/* 🗺️ Map */}
+      <div className="flex-1">
+        <MapContainer
+          center={[1.3521, 103.8198]}
+          zoom={12}
+          style={{ height: "100%", width: "100%" }}
+        >
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution="&copy; OpenStreetMap contributors"
+          />
+
+          {/* Move map when selecting */}
+          <FlyToLocation position={selected} />
+
+          {/* 🧱 Carpark Markers */}
+          {filtered.map((cp) => (
+            <Marker key={cp.car_park_no} position={[cp.latitude, cp.longitude]}>
+              <Popup>
+                <b>{cp.car_park_no}</b><br />
+                Type: {cp.car_park_type}<br />
+                System: {cp.type_of_parking_system}<br />
+                Free Parking: {cp.free_parking}<br />
+                Night Parking: {cp.night_parking}<br />
+                Available Lots: {cp.lots_available}
+                <br />
+                <button
+                  onClick={() => selectCarpark(cp.car_park_no)}
+                  className="mt-1 bg-blue-500 text-white px-2 py-1 rounded"
+                >
+                  Details
+                </button>
+              </Popup>
+            </Marker>
+          ))}
+        </MapContainer>
+      </div>
     </div>
   );
 }

@@ -3,21 +3,21 @@ import {LoginUI} from "./LoginUI/Login";
 import CarparkMap from "./MainUI/MainPage";
 import CarparkDetail from "./MainUI/carparkDetail";
 import TrackParking from "./ParkingSession/tracking";
-import {ProtectedRoute} from "./components/ProtectedRoute";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         {/* Public route (before login) */}
-        <Route path="/login" element={<LoginUI />} />
+        <Route path="/login" element={<Login />} />
 
         {/* Protected routes (pages only accesible after login*/}
         <Route
-          path="/home"
+          path="/main"
           element={
             <ProtectedRoute>
-              <Home />
+              <CarparkMap />
             </ProtectedRoute>
           }
         />
@@ -46,5 +46,6 @@ function App() {
 }
 
 export default App;
+
 
 

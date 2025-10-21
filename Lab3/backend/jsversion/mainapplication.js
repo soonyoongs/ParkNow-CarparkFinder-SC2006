@@ -11,7 +11,7 @@ const CarparkController = require('./controllers/CarparkDiscoveryController');
 const ParkingController = require('./controllers/ParkingSessionController');
 
 // Services
-const UserService = require('./services/UserService');
+// const UserService = require('./services/UserService');
 const CarparkService = require('./services/CarparkService');
 const ParkingSessionService = require('./services/ParkingSessionService');
 
@@ -35,17 +35,17 @@ sequelize.sync()
   .catch(err => console.error('Database sync error:', err));
 
 // Initialize services
-const userService = new UserService();
+// const userService = new UserService();
 const carparkService = new CarparkService();
 const parkingSessionService = new ParkingSessionService();
 
 // Initialize controllers
-const authController = new AuthController(userService);
+// const authController = new AuthController(userService);
 const carparkController = new CarparkController(carparkService);
 const parkingController = new ParkingController(parkingSessionService);
 
 // Routes
-app.use('/api/auth', require('./routes/auth')(authController));
+// app.use('/api/auth', require('./routes/auth')(authController));
 app.use('/api/carpark', require('./routes/carpark')(carparkController));
 app.use('/api/parking', require('./routes/parking')(parkingController));
 

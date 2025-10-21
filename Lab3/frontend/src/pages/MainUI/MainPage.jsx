@@ -174,8 +174,11 @@ export default function CarparkMap() {
                 Available Lots: {cp.lots_available}
                 <br />
                 <button
-                  onClick={() => selectCarpark(cp.car_park_no)}
-                  className="mt-1 bg-blue-500 text-white px-2 py-1 rounded"
+                  onClick={() => {
+    localStorage.setItem("selectedCarpark", JSON.stringify(cp));
+    window.location.href = "/details"; // or use React Router navigate('/details')
+  }}
+  className="mt-1 bg-blue-500 text-white px-2 py-1 rounded"
                 >
                   Details
                 </button>

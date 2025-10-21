@@ -6,7 +6,7 @@ const rateLimit = require('express-rate-limit');
 const sequelize = require('./database');
 
 // Controllers
-const AuthController = require('./controllers/AuthenticationController');
+// const AuthController = require('./controllers/AuthenticationController');
 const CarparkController = require('./controllers/CarparkDiscoveryController');
 const ParkingController = require('./controllers/ParkingSessionController');
 

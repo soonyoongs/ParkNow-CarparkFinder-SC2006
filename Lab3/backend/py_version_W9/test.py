@@ -1,3 +1,4 @@
+from mainapplication import ParkingAppBackend
 # 初始化应用
 app = ParkingAppBackend()
 

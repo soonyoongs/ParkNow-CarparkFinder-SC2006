@@ -1,3 +1,8 @@
+from boundaryClass import AuthenticationInterface, UserInterface
+from controlClass import AuthenticationControl, ParkingLocationControl, ParkingTimerControl
+from systemobjects import ParkingFee
+from persistent_data import CarparkDatabase
+
 class ParkingAppBackend:
     def __init__(self):
         self.db = CarparkDatabase.get_instance()
@@ -7,13 +12,13 @@ class ParkingAppBackend:
         self.location_control = ParkingLocationControl()
         self.timer_control = ParkingTimerControl()
     
-    def register_user(self, name: str, email: str, password: str, vehicle_number: str) -> Dict:
+    def register_user(self, name: str, email: str, password: str, vehicle_number: str) -> dict:
         return self.auth_control.register_user(name, email, password, vehicle_number)
     
-    def login(self, email: str, password: str) -> Dict:
+    def login(self, email: str, password: str) -> dict:
         return self.auth_interface.login_screen(email, password)
     
-    def discover_nearby_carparks(self, filters: Dict = None) -> Dict:
+    def discover_nearby_carparks(self, filters: dict = None) -> dict:
         user_location = self.user_interface.gps_interface.get_location()
         nearby_carparks = self.user_interface.discovery_control.fetch_nearby_carparks(user_location)
         
@@ -23,7 +28,7 @@ class ParkingAppBackend:
         map_data = self.user_interface.render_map(nearby_carparks)
         return map_data
     
-    def start_parking_session(self, user_id: str, level: str, lot: str) -> Dict:
+    def start_parking_session(self, user_id: str, level: str, lot: str) -> dict:
         result = self.location_control.save_car_location(user_id, level, lot)
         
         if result["success"]:
@@ -32,7 +37,7 @@ class ParkingAppBackend:
         
         return result
     
-    def end_parking_session(self, session_id: str) -> Dict:
+    def end_parking_session(self, session_id: str) -> dict:
         session = self.db.get_parking_session(session_id)
         if not session:
             return {"success": False, "message": "Session not found"}
@@ -55,10 +60,10 @@ class ParkingAppBackend:
             "total_fee": total_fee
         }
     
-    def get_parking_status(self, session_id: str) -> Dict:
+    def get_parking_status(self, session_id: str) -> dict:
         return self.user_interface.display_timer(session_id)
     
-    def get_navigation_to_carpark(self, carpark_name: str) -> Dict:
+    def get_navigation_to_carpark(self, carpark_name: str) -> dict:
         db = CarparkDatabase.get_instance()
         carparks = db.search_carparks(carpark_name)
         

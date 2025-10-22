@@ -1,3 +1,9 @@
+import datetime
+import random
+from typing import List, Dict, Optional
+from persistent_data import CarparkDatabase
+from systemobjects import User, Carpark, ParkingSession, ParkingFee
+
 class AuthenticationControl:
     def __init__(self):
         self.db = CarparkDatabase.get_instance()
@@ -48,7 +54,7 @@ class CarparkDataControl:
             for carpark in self.db.get_carparks():
                 # 在实际应用中，这里会调用外部API
                 # 现在模拟随机更新一些车位的状态
-                import random
+                
                 lots_to_update = random.sample(range(len(carpark.parking_lots)), 
                                              min(5, len(carpark.parking_lots)))
                 for lot_id in lots_to_update:
@@ -155,6 +161,7 @@ class CarparkDiscoveryControl:
 
 class NavigationControl:
     def __init__(self):
+        from boundaryClass import GPSInterface
         self.gps_interface = GPSInterface()
     
     def generate_directions(self, start_location: Dict, end_carpark: Carpark) -> Dict:

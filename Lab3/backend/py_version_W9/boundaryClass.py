@@ -1,3 +1,9 @@
+from datetime import datetime
+from typing import List, Dict
+from controlClass import  CarparkDiscoveryControl, NavigationControl, ParkingTimerControl, ParkingLocationControl
+from systemobjects import Carpark
+
+
 class GPSInterface:
     def get_location(self) -> Dict:
         # 模拟GPS获取位置
@@ -21,6 +27,7 @@ class GPSInterface:
 
 class AuthenticationInterface:
     def __init__(self):
+        from controlClass import AuthenticationControl
         self.auth_control = AuthenticationControl()
     
     def login_screen(self, email: str, password: str) -> Dict:
@@ -93,10 +100,12 @@ class UserInterface:
         }
     
     def search_input(self, search_keyword: str) -> List[Carpark]:
+        from persistent_data import CarparkDatabase
         db = CarparkDatabase.get_instance()
         return db.search_carparks(search_keyword)
     
     def filter_input(self, filter_criteria: Dict) -> List[Carpark]:
+        from persistent_data import CarparkDatabase
         db = CarparkDatabase.get_instance()
         return db.filter_carparks(filter_criteria)
     

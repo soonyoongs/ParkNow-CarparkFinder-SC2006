@@ -84,6 +84,7 @@ class ParkingFee:
     
     def calculate_fee(self) -> float:
         # 获取会话信息
+        from persistent_data import CarparkDatabase
         session = CarparkDatabase.get_instance().get_parking_session(self.session_id)
         if not session:
             return 0.0
@@ -96,6 +97,7 @@ class ParkingFee:
         return self.total_fee
     
     def generate_receipt(self) -> Dict:
+        from persistent_data import CarparkDatabase
         session = CarparkDatabase.get_instance().get_parking_session(self.session_id)
         return {
             "session_id": self.session_id,

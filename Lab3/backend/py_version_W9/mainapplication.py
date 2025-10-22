@@ -1,3 +1,4 @@
+from typing import Dict
 from boundaryClass import AuthenticationInterface, UserInterface
 from controlClass import AuthenticationControl, ParkingLocationControl, ParkingTimerControl
 from systemobjects import ParkingFee
@@ -12,13 +13,13 @@ class ParkingAppBackend:
         self.location_control = ParkingLocationControl()
         self.timer_control = ParkingTimerControl()
     
-    def register_user(self, name: str, email: str, password: str, vehicle_number: str) -> dict:
+    def register_user(self, name: str, email: str, password: str, vehicle_number: str) -> Dict:
         return self.auth_control.register_user(name, email, password, vehicle_number)
     
-    def login(self, email: str, password: str) -> dict:
+    def login(self, email: str, password: str) -> Dict:
         return self.auth_interface.login_screen(email, password)
     
-    def discover_nearby_carparks(self, filters: dict = None) -> dict:
+    def discover_nearby_carparks(self, filters: Dict = None) -> Dict:
         user_location = self.user_interface.gps_interface.get_location()
         nearby_carparks = self.user_interface.discovery_control.fetch_nearby_carparks(user_location)
         
@@ -28,7 +29,7 @@ class ParkingAppBackend:
         map_data = self.user_interface.render_map(nearby_carparks)
         return map_data
     
-    def start_parking_session(self, user_id: str, level: str, lot: str) -> dict:
+    def start_parking_session(self, user_id: str, level: str, lot: str) -> Dict:
         result = self.location_control.save_car_location(user_id, level, lot)
         
         if result["success"]:
@@ -60,10 +61,10 @@ class ParkingAppBackend:
             "total_fee": total_fee
         }
     
-    def get_parking_status(self, session_id: str) -> dict:
+    def get_parking_status(self, session_id: str) -> Dict:
         return self.user_interface.display_timer(session_id)
     
-    def get_navigation_to_carpark(self, carpark_name: str) -> dict:
+    def get_navigation_to_carpark(self, carpark_name: str) -> Dict:
         db = CarparkDatabase.get_instance()
         carparks = db.search_carparks(carpark_name)
         

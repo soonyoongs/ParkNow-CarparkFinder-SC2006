@@ -19,12 +19,12 @@ export const LoginUI = () => {
 
       const data = await response.json();
 
-      if (data.success) {
+      if (data.access_granted) {
         setMessage("✅ Login successful!");
         localStorage.setItem("token", data.token); // save token
         
         // 👇 Redirect to Home page after 1 second
-        setTimeout(() => navigate("/CarparkMap"), 1000);
+        setTimeout(() => navigate("/main"), 1000);
       } else {
         setMessage("❌ Invalid email or password");
       }

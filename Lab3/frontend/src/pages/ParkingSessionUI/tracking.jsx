@@ -29,7 +29,7 @@ export default function TrackParking() {
   const stopTracking = () => {
     setIsTracking(false);
     alert("Parking stopped!");
-    window.location.href = "/"; // back to home page
+    window.location.href = "/main"; // back to home page
   };
 
   return (

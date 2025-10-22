@@ -9,6 +9,17 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+delete L.Icon.Default.prototype._getIconUrl;
+
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+});
+
 // 🧮 Replace with your real conversion logic
 function svy21ToWgs84(x, y) {
   return { lat: y / 100000, lng: x / 100000 };
@@ -35,28 +46,25 @@ export default function CarparkMap() {
     async function fetchCarparks() {
       try {
         // 1️⃣ Carpark Info
-        const infoRes = await fetch(
-          "https://data.gov.sg/api/action/datastore_search?resource_id=23f946fa-5579-47f9-3a80-43bbef41dd09&limit=5000"
+        const res = await fetch(
+          "http://localhost:5000/api/carparks"
         );
-        const infoData = await infoRes.json();
-        const infoRecords = infoData.result.records;
-
-        // 2️⃣ Real-time Availability
-        const availRes = await fetch(
-          "https://api.data.gov.sg/v1/transport/carpark-availability"
-        );
-        const availData = await availRes.json();
-        const availability = availData.items[0].carpark_data;
+        const data = await res.json();
 
         // 3️⃣ Merge Data
-        const merged = infoRecords
+        const merged = data.info
           .map((cp) => {
-            const avail = availability.find(
+             const avail = data.availability.find(
               (a) => a.carpark_number === cp.car_park_no
             );
-            const lots_available = avail
-              ? avail.carpark_info[0].lots_available
-              : "N/A";
+
+        const lots_available = avail
+          ? avail.carpark_info?.[0]?.lots_available ?? "N/A"
+          : "N/A";
+
+       // ✅ now a string/number, not an object
+       
+      
             const coords = svy21ToWgs84(
               parseFloat(cp.x_coord),
               parseFloat(cp.y_coord)
@@ -84,23 +92,32 @@ export default function CarparkMap() {
   }, []);
 
   // 🔍 Search behavior (replaces setupSearch)
-  const handleSearch = () => {
-    if (!carparks.length) {
-      alert("Carpark data not loaded yet, please wait.");
-      return;
-    }
+const handleSearch = async () => {
+  if (!carparks.length) {
+    alert("Carpark data not loaded yet, please wait.");
+    return;
+  }
 
-    const query = searchQuery.trim().toLowerCase();
-    const results = carparks.filter((cp) =>
+  const query = searchQuery.trim().toLowerCase();
+
+  try {
+    const res = await fetch("http://localhost:5000/api/discover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query }),
+    });
+
+    if (!res.ok) throw new Error("Backend filter failed");
+    const filteredData = await res.json();
+    setFiltered(filteredData);
+  } catch (err) {
+    console.error("Backend filtering failed, using local filter:", err);
+    const localResults = carparks.filter((cp) =>
       cp.car_park_no.toLowerCase().includes(query)
     );
-
-    if (results.length === 0) {
-      alert("No carparks found.");
-    }
-
-    setFiltered(results);
-  };
+    setFiltered(localResults);
+  }
+};
 
   // 🧭 Center map and highlight selected carpark
   const selectCarpark = (carparkNo) => {
@@ -129,6 +146,16 @@ export default function CarparkMap() {
         >
           Search
         </button>
+        <button className="m-4 p-3 bg-green-600 text-white rounded shadow fixed bottom-0 right-0"
+        onClick={() => window.location.href = "/track"}
+      >
+        Track Parking
+      </button>
+      <button className="m-4 p-3 bg-gray-600 text-white rounded shadow fixed bottom-0 left-0"
+        onClick={() => window.location.href = "/filter"}
+      >
+        Filter Carparks
+      </button>
       </div>
 
       {/* 🔎 Search results list */}
@@ -164,6 +191,7 @@ export default function CarparkMap() {
 
           {/* 🧱 Carpark Markers */}
           {filtered.map((cp) => (
+            
             <Marker key={cp.car_park_no} position={[cp.latitude, cp.longitude]}>
               <Popup>
                 <b>{cp.car_park_no}</b><br />

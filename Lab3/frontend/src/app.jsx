@@ -1,8 +1,9 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import {LoginUI} from "./LoginUI/Login";
-import CarparkMap from "./MainUI/MainPage";
-import CarparkDetail from "./MainUI/carparkDetail";
-import TrackParking from "./ParkingSession/tracking";
+import {LoginUI} from "./pages/LoginUI/Login";
+import CarparkMap from "./pages/MainUI/MainPage";
+import CarparkDetail from "./pages/MainUI/carparkDetail";
+import FilterCarparks from "./pages/MainUI/filter";
+import TrackParking from "./pages/ParkingSessionUI/tracking";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -18,6 +19,14 @@ function App() {
           element={
             <ProtectedRoute>
               <CarparkMap />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/filter"
+          element={
+            <ProtectedRoute>
+              <FilterCarparks />
             </ProtectedRoute>
           }
         />
@@ -46,6 +55,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

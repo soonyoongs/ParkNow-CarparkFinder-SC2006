@@ -11,7 +11,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         {/* Public route (before login) */}
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<LoginUI />} />
 
         {/* Protected routes (pages only accesible after login*/}
         <Route

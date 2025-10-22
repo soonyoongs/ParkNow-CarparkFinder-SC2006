@@ -29,7 +29,9 @@ export const LoginUI = () => {
         setMessage("❌ Invalid email or password");
       }
     } catch (error) {
-      console.error("Login error:", error);
+      if (error.response && error.response.data) {
+        console.error("Server response data:", error.response.data);
+      }
       setMessage("⚠️ Server error. Please try again.");
     }
   };

@@ -9,7 +9,23 @@ class CarparkDatabase:
     
     def __init__(self):
         self.carpark_list: List[Carpark] = []
-        self.users: Dict[str, User] = {}
+        #Sample Users: list of dicts
+        self.users = [
+            {
+                "user_id": "1",
+                "name": "John Doe",
+                "email": "john@example.com",
+                "password": "password123",
+                "vehicle_number": "ABC123"
+            },
+            {
+                "user_id": "2",
+                "name": "Jane Smith",
+                "email": "jane@example.com",
+                "password": "mypassword",
+                "vehicle_number": "XYZ789"
+            }
+        ]
         self.parking_sessions: Dict[str, ParkingSession] = {}
         self.last_updated = datetime.now()
         
@@ -54,7 +70,8 @@ class CarparkDatabase:
         return True
     
     def get_user(self, email: str) -> Optional[User]:
-        return self.users.get(email)
+        # return self.users.get(email)
+        return next((u for u in self.users if u["email"] == email), None)
     
     def add_parking_session(self, session: ParkingSession) -> bool:
         self.parking_sessions[session.session_id] = session

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   MapContainer,
   TileLayer,
@@ -80,6 +81,7 @@ export default function CarparkMap() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // 🗂️ Fetch carpark info + availability
   useEffect(() => {
@@ -98,15 +100,45 @@ export default function CarparkMap() {
         // 3️⃣ Merge Data
         const merged = data.info
           .map((cp) => {
-             const avail = availability.find(
-              (a) => a.carpark_number === cp.car_park_no
-            );
+        //      const avail = availability.find(
+        //       (a) => a.carpark_number === cp.car_park_no
+        //     );
 
-        const lots_available = avail
-          ?.carpark_info?.[0]?.lots_available ?? "N/A";
+        // const lots_available = avail
+        //   ?.carpark_info?.[0]?.lots_available ?? "N/A";
         
-          const total_lots = avail
-          ?.carpark_info?.[0]?.total_lots ?? "N/A";
+        //   const total_lots = avail
+        //   ?.carpark_info?.[0]?.total_lots ?? "N/A";
+        const availGroup = availability.filter(
+  (a) => a.carpark_number === cp.car_park_no
+);
+
+let totalLots = 0;
+let totalAvailable = 0;
+let lotBreakdown = {};
+
+if (availGroup.length > 0) {
+  availGroup.forEach((a) => {
+    const infoList = a.carpark_info || [];
+    infoList.forEach((info) => {
+      const type = info.lot_type || "Unknown";
+      const total = parseInt(info.total_lots) || 0;
+      const available = parseInt(info.lots_available) || 0;
+
+      totalLots += total;
+      totalAvailable += available;
+
+      if (!lotBreakdown[type]) {
+        lotBreakdown[type] = { total: 0, available: 0 };
+      }
+      lotBreakdown[type].total += total;
+      lotBreakdown[type].available += available;
+    });
+  });
+}
+
+const lots_available = totalAvailable || "N/A";
+const total_lots = totalLots || "N/A";
        // ✅ now a string/number, not an object
        
       
@@ -120,6 +152,7 @@ export default function CarparkMap() {
               longitude: coords.lng,
               lots_available,
               total_lots,
+              lot_breakdown: lotBreakdown,
             };
           })
           .filter((cp) => cp.latitude && cp.longitude);
@@ -192,7 +225,7 @@ const handleSearch = async () => {
   if (loading) return <p className="p-4">Loading carparks...</p>;
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="homepage">
       {/* 🔍 Search bar */}
       <div className="search-bar">
         <input
@@ -216,7 +249,7 @@ const handleSearch = async () => {
         Track Parking
       </button>
       <button className="m-4 p-3 bg-gray-600 text-white rounded shadow fixed bottom-0 left-0"
-        onClick={() => window.location.href = "/filter"}
+        onClick={() => navigate("/filter", { state: {carparks} })}
       >
         Filter Carparks
       </button>

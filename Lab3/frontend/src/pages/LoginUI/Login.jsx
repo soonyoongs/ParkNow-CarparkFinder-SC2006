@@ -62,8 +62,9 @@ export const LoginUI = () => {
           required
         />
         <br />
-
-        <a href="/createacc" style={{ float: "left" }}>
+        <br />
+        New user?{"  "}
+        <a href="/createacc">
           Create account
         </a>
         <br />
@@ -73,7 +74,7 @@ export const LoginUI = () => {
         </button>
       </form>
 
-      {message && <p style={{ marginTop: "10px" }}>{message}</p>}
+      {message && <p style={{ marginTop: "10px" , justifyContent : "center"}}>{message}</p>}
     </div>
   );
 };

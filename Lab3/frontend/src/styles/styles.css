@@ -15,7 +15,7 @@ header {
   letter-spacing: 1px;
     }
 
-    .login header{
+    .login-page header{
       background: #8008cf;
       color: white;
       text-align: center;
@@ -43,11 +43,10 @@ form{
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
   label{
    display: block;
-   margin-bottom: 18px;
+   margin-bottom: 10px;
    color: #333;
    font-weight: bold;
-   margin-inline-start: 5px;
-   margin-top: 10px;
+   margin-top: 30px;
       }
     }
 
@@ -95,6 +94,60 @@ form{
   border: 1px solid #ccc;
   width: 80%;
   margin-bottom: 10px;
+}
+
+.carpark-detail {
+  max-width: 600px;
+  margin: 20px auto;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.filter-top {
+  display: block;
+  /* justify-content: center; */
+  /* align-items: center; */
+  text-align: center;
+  gap: 20px;
+  margin-top: 20px;
+h1 {
+    margin-bottom: 30px;
+    text-shadow: 1px 1px 1px #333;
+  }
+}
+
+.filter-top label {
+  font-weight: bold;
+  margin-top: 20px;
+}
+
+
+.block {
+  display: flex;
+  border-radius: 50%;
+  text-align: center;
+  padding-left: 10%;
+  align-content: center;
+}
+
+.filter-buttons {
+  margin-top: 20px;
+  display: flex;
+  /* justify-content: center; */
+}
+.filter-buttons button {
+  background-color: #1976d2;
+}
+
+.filter-results {
+  padding: 0;
+  margin-top: 20px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
 }
 
 /* Legend box */

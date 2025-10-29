@@ -41,7 +41,7 @@ export default function CarparkDetail() {
         Carpark Details
       </h2>
 
-      <div id="carpark-info" className="space-y-2 text-sm">
+      <div id="carpark-info" className="carpark-detail">
         <p>
           <strong>Carpark Number:</strong> {carpark.car_park_no}
         </p>
@@ -58,8 +58,22 @@ export default function CarparkDetail() {
           <strong>Night Parking:</strong> {carpark.night_parking}
         </p>
         <p>
-          <strong>Available Lots:</strong> {carpark.lots_available}
+          <strong>Available Lots:</strong> {carpark.lots_available} / {carpark.total_lots}
         </p>
+         {carpark.lot_breakdown && Object.entries(carpark.lot_breakdown).map(([type, data]) => {
+          const lotNames = {
+            C: "Car",
+            H: "Heavy Vehicle",
+            M: "Motorcycle"
+          };
+          const label = lotNames[type] || type;
+          return(
+          <div key={type}>
+        {label}: {data.available} / {data.total}
+        </div>
+        );
+      })}
+        
       </div>
 
       <div className="mt-6 flex flex-col gap-2">
@@ -76,6 +90,12 @@ export default function CarparkDetail() {
           className="bg-green-600 text-white py-2 rounded hover:bg-green-700"
         >
           Navigate
+        </button>
+
+        <button
+          onClick={() => (window.location.href = "/main")}
+        >
+          Back
         </button>
       </div>
     </div>

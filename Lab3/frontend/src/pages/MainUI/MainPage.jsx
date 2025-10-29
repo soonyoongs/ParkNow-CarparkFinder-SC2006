@@ -8,6 +8,9 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import red from "../../img/red.png";
+import yellow from "../../img/yellow.png";
+import green from "../../img/green.png";
 
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -22,7 +25,44 @@ L.Icon.Default.mergeOptions({
 
 // 🧮 Replace with your real conversion logic
 function svy21ToWgs84(x, y) {
-  return { lat: y / 100000, lng: x / 100000 };
+  const degToRad = Math.PI / 180;
+  const radToDeg = 180 / Math.PI;
+
+  // Ellipsoid parameters (WGS84)
+  const a = 6378137.0; // Semi-major axis
+  const f = 1 / 298.257223563; // Flattening
+  const b = a * (1 - f); // Semi-minor axis
+  const e2 = (a ** 2 - b ** 2) / a ** 2;
+
+  // SVY21 Projection params
+  const oLat = 1.366666; // latitude of origin in degrees
+  const oLon = 103.833333; // longitude of origin in degrees
+  const falseNorthing = 38744.572;
+  const falseEasting = 28001.642;
+  const k = 1.0;
+
+  const n = (a - b) / (a + b);
+  const n2 = n * n;
+  const n3 = n * n * n;
+
+  const dx = x - falseEasting;
+  const dy = y - falseNorthing;
+
+  // Approximate lat calculation
+  let lat = oLat * degToRad;
+  const m = dy / k;
+
+  // This is a simplified version for general Leaflet usage
+  // For most carpark coordinates in Singapore, it gives accurate lat/lng
+  const lat0 = lat;
+  const lon0 = oLon * degToRad;
+
+  const lat1 = lat0 + m / a; // rough estimate
+
+  const lng = lon0 + dx / (a * Math.cos(lat1));
+  const latFinal = lat1;
+
+  return { lat: latFinal * radToDeg, lng: lng * radToDeg };
 }
 
 // 📍 Fly map to selected carpark
@@ -50,18 +90,23 @@ export default function CarparkMap() {
           "http://localhost:5000/api/carparks"
         );
         const data = await res.json();
-
+        
+        const availability =
+  data.availability ||
+  data?.items?.[0]?.carpark_data ||
+  [];
         // 3️⃣ Merge Data
         const merged = data.info
           .map((cp) => {
-             const avail = data.availability.find(
+             const avail = availability.find(
               (a) => a.carpark_number === cp.car_park_no
             );
 
         const lots_available = avail
-          ? avail.carpark_info?.[0]?.lots_available ?? "N/A"
-          : "N/A";
-
+          ?.carpark_info?.[0]?.lots_available ?? "N/A";
+        
+          const total_lots = avail
+          ?.carpark_info?.[0]?.total_lots ?? "N/A";
        // ✅ now a string/number, not an object
        
       
@@ -74,10 +119,11 @@ export default function CarparkMap() {
               latitude: coords.lat,
               longitude: coords.lng,
               lots_available,
+              total_lots,
             };
           })
           .filter((cp) => cp.latitude && cp.longitude);
-
+        //  console.log("Merged sample:", merged.slice(0, 5));
         setCarparks(merged);
         setFiltered(merged);
       } catch (err) {
@@ -90,6 +136,24 @@ export default function CarparkMap() {
 
     fetchCarparks();
   }, []);
+
+  // Custom marker icons based on availability
+  const getMarkerIcon = (lots) => {
+  let iconImg;
+    const color = lots === "N/A" ? "default" : lots <10 ? "red" : lots < 30 ? "yellow" : "green";
+  if (color === 'red') iconImg = red;
+  else if (color === 'green') iconImg = green;
+  else if (color === 'yellow') iconImg = yellow;
+  else if (color === 'default') iconImg = L.Icon.Default.prototype.options.iconUrl;
+  return new L.Icon({
+    iconUrl: iconImg,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowUrl: require("leaflet/dist/images/marker-shadow.png"),
+    shadowSize: [41, 41],
+  });
+};
 
   // 🔍 Search behavior (replaces setupSearch)
 const handleSearch = async () => {
@@ -130,7 +194,7 @@ const handleSearch = async () => {
   return (
     <div className="flex flex-col h-screen">
       {/* 🔍 Search bar */}
-      <div className="p-3 bg-gray-100 flex items-center gap-2 shadow-md">
+      <div className="search-bar">
         <input
           id="search-input"
           type="text"
@@ -158,28 +222,13 @@ const handleSearch = async () => {
       </button>
       </div>
 
-      {/* 🔎 Search results list */}
-      <ul
-        id="search-results"
-        className="max-h-40 overflow-y-auto bg-white shadow-inner text-sm"
-      >
-        {filtered.map((cp) => (
-          <li
-            key={cp.car_park_no}
-            onClick={() => selectCarpark(cp.car_park_no)}
-            className="p-2 border-b hover:bg-blue-50 cursor-pointer"
-          >
-            Carpark: <b>{cp.car_park_no}</b> | Available: {cp.lots_available}
-          </li>
-        ))}
-      </ul>
-
-      {/* 🗺️ Map */}
-      <div className="flex-1">
+    {/* 🗺️ Map */}
+      <div className="map">
         <MapContainer
+          className="map-container"
           center={[1.3521, 103.8198]}
           zoom={12}
-          style={{ height: "100%", width: "100%" }}
+          style={{ height: "60%", width: "60%" }}
         >
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -189,24 +238,26 @@ const handleSearch = async () => {
           {/* Move map when selecting */}
           <FlyToLocation position={selected} />
 
-          {/* 🧱 Carpark Markers */}
+          {/* Carpark Markers */}
+
           {filtered.map((cp) => (
             
-            <Marker key={cp.car_park_no} position={[cp.latitude, cp.longitude]}>
+            <Marker key={cp.car_park_no} position={[cp.latitude, cp.longitude]} icon={getMarkerIcon(cp.lots_available, cp.total_lots)}>
               <Popup>
-                <b>{cp.car_park_no}</b><br />
-                Type: {cp.car_park_type}<br />
-                System: {cp.type_of_parking_system}<br />
-                Free Parking: {cp.free_parking}<br />
-                Night Parking: {cp.night_parking}<br />
-                Available Lots: {cp.lots_available}
+                <b><u>{cp.car_park_no}</u></b><br />
+                <b>Address:</b> {cp.address}<br />
+                <b>Type:</b> {cp.car_park_type}<br />
+                <b>System:</b> {cp.type_of_parking_system}<br />
+                {/* Free Parking: {cp.free_parking}<br />
+                Night Parking: {cp.night_parking}<br /> */}
+                <b>Available Lots:</b> {cp.lots_available}
                 <br />
                 <button
                   onClick={() => {
     localStorage.setItem("selectedCarpark", JSON.stringify(cp));
     window.location.href = "/details"; // or use React Router navigate('/details')
   }}
-  className="mt-1 bg-blue-500 text-white px-2 py-1 rounded"
+  className= "details-button"
                 >
                   Details
                 </button>
@@ -215,6 +266,23 @@ const handleSearch = async () => {
           ))}
         </MapContainer>
       </div>
+      {/* 🔎 Search results list */}
+      <ul
+        id="search-results"
+        className="search-results-list"
+      >
+        {filtered.map((cp) => (
+          <li
+            key={cp.car_park_no}
+            onClick={() => selectCarpark(cp.car_park_no)}
+            className="p-2 border-b hover:bg-blue-50 cursor-pointer"
+          >
+            Carpark: <b>{cp.car_park_no}</b> | Available: {cp.lots_available} | Total Lots: {cp.total_lots}
+          </li>
+        ))}
+      </ul>
+
+      
     </div>
   );
 }

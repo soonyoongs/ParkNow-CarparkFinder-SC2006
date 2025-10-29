@@ -29,7 +29,6 @@ export default function TrackParking() {
   const stopTracking = () => {
     setIsTracking(false);
     alert("Parking stopped!");
-    window.location.href = "/main"; // back to home page
   };
 
   return (
@@ -56,7 +55,7 @@ export default function TrackParking() {
           Stop Tracking
         </button>
         <button
-          onClick={() => (window.location.href = "/")}
+          onClick={() => (window.location.href = "/main")}
           className="bg-gray-500 text-white py-2 rounded hover:bg-gray-600"
         >
           Back

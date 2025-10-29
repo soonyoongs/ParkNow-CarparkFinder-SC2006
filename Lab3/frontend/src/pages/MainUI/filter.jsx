@@ -54,7 +54,7 @@ export default function FilterCarparks({ carparks = [] }) {
             Apply Filter
           </button>
           <button
-            onClick={() => navigate("/CarparkMap")}
+            onClick={() => navigate("/main")}
             className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600"
           >
             Back

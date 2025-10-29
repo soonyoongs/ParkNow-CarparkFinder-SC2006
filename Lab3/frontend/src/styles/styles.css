@@ -68,25 +68,32 @@ form{
   color: #333;
     }
 
-#map{
-  height: 500px;
+    
+.map-container {
+  height: 500px; /* or 100vh if you want it full-screen */
   width: 100%;
-  borderRadius: "10px";
-    }
+  border-radius: 15px;
+  margin: 50px auto;
+  padding: 10px;
+}
+
+.map {
+  height: 100vh;
+}
 
 .search-container {
   display: flex;
   align-items: center;
   justify-content: center; /* center the search bar horizontally */
   margin: 10px 0;
-  width: 100%;
+  width: 10%;
 }
 
 .search-bar {
-  padding: 8px;
+  padding: 50px;
   border-radius: 5px;
   border: 1px solid #ccc;
-  width: 60%;
+  width: 80%;
   margin-bottom: 10px;
 }
 

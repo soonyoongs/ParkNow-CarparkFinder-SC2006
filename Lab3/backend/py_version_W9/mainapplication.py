@@ -32,49 +32,27 @@ class ParkingAppBackend:
         map_data = self.user_interface.render_map(nearby_carparks)
         return map_data
     
-    def start_parking_session(self, user_id: str, level: str, lot: str) -> Dict:
-        result = self.location_control.save_car_location(user_id, level, lot)
-        
-        if result["success"]:
-            # 启动计时器
-            self.timer_control.activate_timer(result["session_id"])
-        
-        return result
-    
-    def end_parking_session(self, session_id: str) -> dict:
-        session = self.db.get_parking_session(session_id)
-        if not session:
-            return {"success": False, "message": "Session not found"}
-        
-        session.end_parking_session()
-        self.db.update_parking_session(session)
-        
-        # 计算费用
-        carpark = self.db.get_carparks()[0] if self.db.get_carparks() else None
-        hourly_rate = carpark.parking_rate[0] if carpark else 5.0
-        
-        fee_calculator = ParkingFee(session_id, hourly_rate)
-        total_fee = fee_calculator.calculate_fee()
-        receipt = fee_calculator.generate_receipt()
-        
-        return {
-            "success": True,
-            "session_id": session_id,
-            "receipt": receipt,
-            "total_fee": total_fee
-        }
+    def start_parking_session(self, user_id: str, carpark_id: str, level: str, lot: str) -> Dict:
+        """Starts a parking session."""
+        session = self.timer_control.start_parking(user_id, carpark_id, level, lot)
+        if session:
+            return {"success": True, "session_id": session.session_id}
+        else:
+            return {"success": False, "message": "Failed to start session"}
     
     def get_parking_status(self, session_id: str) -> Dict:
-        return self.user_interface.display_timer(session_id)
+        """Gets the current status and fee for a session."""
+        return self.timer_control.update_duration_fee(session_id)
     
-    def get_navigation_to_carpark(self, carpark_name: str) -> Dict:
-        db = CarparkDatabase.get_instance()
-        carparks = db.search_carparks(carpark_name)
-        
-        if not carparks:
-            return {"success": False, "message": "Carpark not found"}
-        
-        return self.user_interface.show_navigation(carparks[0])
+    ##now much simpler, cuz handled in controlClass alr
+    def end_parking_session(self, session_id: str) -> Dict:
+        """Ends a parking session and returns the final details."""
+        return self.timer_control.stop_parking(session_id)
+    
+    def submit_rate_feedback(self, carpark_id: str, rate: float) -> Dict:
+        """Submits user feedback for a carpark's hourly rate."""
+        success = self.db.update_carpark_rate(carpark_id, rate)
+        return {"success": success}
 
 app = Flask(__name__)
 CORS(app, supports_credentials=True, resources= {r"/api/*":{"origins": "http://localhost:3000"}})
@@ -172,7 +150,9 @@ def start_parking():
     result = backend.start_parking_session(
         user_id=data['user_id'],
         level=data['level'],
-        lot=data['lot']
+        lot=data['lot'],
+        carpark_id=data['carpark_id'], # MODIFIED: Added carpark_id
+
     )
     return jsonify(result)
 
@@ -190,6 +170,29 @@ def end_parking(session_id):
 def navigate():
     carpark_name = request.args.get('carpark_name')
     result = backend.get_navigation_to_carpark(carpark_name)
+    return jsonify(result)
+
+## updated user feedback
+@app.route('/api/feedback/rate', methods=['POST'])
+def rate_feedback():
+    """Endpoint for users to submit an hourly rate for a carpark."""
+    data = request.get_json()
+    carpark_id = data.get('carpark_id')
+    rate = data.get('rate')
+    
+    if not carpark_id or rate is None:
+        return jsonify({"success": False, "message": "Missing carpark_id or rate"}), 400
+    
+    try:
+        # Ensure rate is a float
+        rate_float = float(rate)
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid rate format, must be a number."}), 400
+    
+    if rate_float < 0:
+        return jsonify({"success": False, "message": "Rate cannot be negative."}), 400
+
+    result = backend.submit_rate_feedback(carpark_id, rate_float)
     return jsonify(result)
 
 if __name__ == '__main__':

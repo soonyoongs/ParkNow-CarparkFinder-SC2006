@@ -206,35 +206,64 @@ class NavigationControl:
 class ParkingTimerControl:
     def __init__(self):
         self.db = CarparkDatabase.get_instance()
-        self.active_timers = {}
     
-    def activate_timer(self, session_id: str) -> bool:
+    def start_parking(self, user_id: str, carpark_id: str, level: str, lot: str) -> Optional[ParkingSession]:
+        """Starts a new parking session."""
+        session = ParkingSession(
+            user_id=user_id,
+            carpark_id=carpark_id,
+            level=level,
+            lot_number=lot
+        )
+        if self.db.add_parking_session(session):
+            return session
+        return None
+    
+    def stop_parking(self, session_id: str) -> Dict:
+        """Stops a parking session and calculates the final fee."""
         session = self.db.get_parking_session(session_id)
-        if session and not session.end_time:
-            self.active_timers[session_id] = session
-            return True
-        return False
+        if not session:
+            return {"success": False, "message": "Session not found"}
+        
+        session.end_parking_session()
+        duration = session.calculate_parking_duration()
+        
+        # Create fee calculator (new logic)
+        fee_calculator = ParkingFee(session_id)
+        final_fee = fee_calculator.calculate_fee()
+        
+        self.db.update_parking_session(session)
+        
+        return {
+            "success": True,
+            "session_id": session_id,
+            "start_time": session.start_time,
+            "end_time": session.end_time,
+            "duration_minutes": duration,
+            "final_fee": final_fee
+        }
+    
+    def is_parking_active(self, session_id: str) -> bool:
+        session = self.db.get_parking_session(session_id)
+        return session is not None and session.status == "active"
     
     def update_duration_fee(self, session_id: str) -> Dict:
+        """Updates the current duration and estimated fee for an active session."""
         session = self.db.get_parking_session(session_id)
         if not session:
             return {"success": False, "message": "Session not found"}
         
         duration = session.calculate_parking_duration()
         
-        # 获取停车场的费率（这里使用第一个停车场的费率作为示例）
-        carpark = self.db.get_carparks()[0] if self.db.get_carparks() else None
-        hourly_rate = carpark.parking_rate[0] if carpark else 5.0
-        
-        fee_calculator = ParkingFee(session_id, hourly_rate)
+        # Create fee calculator (new logic)
+        fee_calculator = ParkingFee(session_id)
         current_fee = fee_calculator.calculate_fee()
         
         return {
             "success": True,
             "session_id": session_id,
             "duration_minutes": duration,
-            "current_fee": current_fee,
-            "hourly_rate": hourly_rate
+            "current_fee": current_fee
         }
     
     def send_reminders(self, session_id: str, reminder_type: str = "duration") -> bool:
@@ -244,11 +273,11 @@ class ParkingTimerControl:
         
         duration = session.calculate_parking_duration()
         
-        if reminder_type == "duration" and duration >= 60:  # 停车1小时后发送提醒
+        if reminder_type == "duration" and duration >= 60:
             print(f"Reminder: You have been parked for {duration} minutes.")
             return True
-        elif reminder_type == "completion" and duration >= 120:  # 停车2小时后发送完成提醒
-            print(f"Completion reminder: Consider ending your parking session.")
+        elif reminder_type == "completion" and duration >= 120: # 示例：停车2小时
+            print(f"Reminder: Parking session {session_id} ending soon.")
             return True
         
         return False

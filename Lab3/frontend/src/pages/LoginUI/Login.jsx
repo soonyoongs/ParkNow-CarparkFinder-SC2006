@@ -63,11 +63,15 @@ export const Login = () => {
         />
         <br />
         <br />
+      <p style={{ textAlign: "center" }}>
         New user?{"  "}
-        <a href="/createacc">
+        <span
+          style={{ color: "blue", textDecoration: "underline", cursor: "pointer" }}
+          onClick={() => navigate("/create-account")}
+        >
           Create account
-        </a>
-        <br />
+        </span>
+      </p>
 
         <button type="submit" id="loginBtn">
           Login

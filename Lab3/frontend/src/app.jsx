@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import {LoginUI} from "./pages/LoginUI/Login";
+import {Login} from "./pages/LoginUI/Login";
+import {CreateAcc} from "./pages/LoginUI/CreateAccount";
 import CarparkMap from "./pages/MainUI/MainPage";
 import CarparkDetail from "./pages/MainUI/carparkDetail";
 import FilterCarparks from "./pages/MainUI/filter";
@@ -11,8 +12,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         {/* Public route (before login) */}
-        <Route path="/login" element={<LoginUI />} />
-
+        <Route path="/login" element={<Login />} />
+        <Route path="/createacc" element={<CreateAcc />} />
         {/* Protected routes (pages only accesible after login*/}
         <Route
           path="/main"
@@ -48,7 +49,7 @@ function App() {
         />
 
         {/* Redirect all unknown paths to login */}
-        <Route path="*" element={<LoginUI />} />
+        <Route path="*" element={<Login />} />
       </Routes>
     </BrowserRouter>
   );

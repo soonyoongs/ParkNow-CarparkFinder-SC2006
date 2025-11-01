@@ -37,10 +37,9 @@ class Carpark:
                  parking_rate: List[float], operating_hours: str, 
                  free_parking: str, user_defined_rate: Optional[float] = None):
         self.carpark_id = carpark_id
-        self.name = name
         self.location = location
         self.total_lots = total_lots
-        self.available_lots = total_lots
+        self.lots_available = total_lots
         self.parking_rate = parking_rate # Kept for compatibility, but logic overridden
         self.operating_hours = operating_hours
         self.last_updated = datetime.now()
@@ -49,10 +48,10 @@ class Carpark:
     
     def get_available_lots(self) -> int:
         # 模拟可用车位数
-        return self.available_lots
+        return self.lots_available
     
     def update_available_lots(self, count: int) -> None:
-        self.available_lots = count
+        self.lots_available = count
         self.last_updated = datetime.now()
 
 class ParkingStatus(Enum):

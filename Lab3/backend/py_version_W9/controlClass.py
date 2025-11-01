@@ -1,8 +1,11 @@
-import datetime
+from datetime import datetime
 import random
+import threading
+import time
 from typing import List, Dict, Optional
 from persistent_data import CarparkDatabase
 from systemobjects import User, Carpark, ParkingSession, ParkingFee
+import requests
 
 class AuthenticationControl:
     def __init__(self):
@@ -50,21 +53,36 @@ class CarparkDataControl:
     
     def refresh_availability(self) -> bool:
         # 模拟从外部API获取最新数据
-        try:
-            for carpark in self.db.get_carparks():
-                # 在实际应用中，这里会调用外部API
-                # 现在模拟随机更新一些车位的状态
-                
-                lots_to_update = random.sample(range(len(carpark.parking_lots)), 
-                                             min(5, len(carpark.parking_lots)))
-                for lot_id in lots_to_update:
-                    new_availability = random.choice([True, False])
-                    carpark.update_lot_availability(lot_id, new_availability)
+            try:
+                avail_url = "https://api.data.gov.sg/v1/transport/carpark-availability"
+                resp = requests.get(avail_url)
+                resp.raise_for_status()
+                avail_data = resp.json().get("items", [])[0].get("carpark_data", [])
+
+                avail_lookup = {c['carpark_number']: int(c['carpark_info'][0]['lots_available']) for c in avail_data}
+
+                for carpark in self.db.get_carparks():
+                    if carpark.carpark_id in avail_lookup:
+                        carpark.lots_available = avail_lookup[carpark.carpark_id]
             
-            self.db.last_updated = datetime.now()
-            return True
-        except Exception as e:
-            return self.handle_api_errors(e)
+                self.db.last_updated = datetime.now()
+                return True
+            except Exception as e:
+                return self.handle_api_errors(e)
+    
+    def start_auto_refresh(self,interval=60):
+    # Refreshes carpark availability every `interval` seconds in the background.
+        def refresh_loop():
+            while True:
+                success = self.refresh_availability()
+                if success:
+                    print(f"[{datetime.now().strftime('%H:%M:%S')}] Availability refreshed.")
+                else:
+                    print(f"[{datetime.now().strftime('%H:%M:%S')}] Failed to refresh availability.")
+                time.sleep(interval)
+    
+        thread = threading.Thread(target=refresh_loop, daemon=True)
+        thread.start()
     
     def cache_data(self, key: str, data: any) -> None:
         self.cache[key] = {

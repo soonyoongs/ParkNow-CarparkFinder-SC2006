@@ -1,2 +1,2 @@
-export { LoginUI } from "./Login.jsx";
-export { CreateAcc } from "./CreateAcc.jsx";
+export { Login } from "./Login.jsx";
+export { CreateAcc } from "./CreateAccount.jsx";

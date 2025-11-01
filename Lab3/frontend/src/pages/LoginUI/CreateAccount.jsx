@@ -17,7 +17,7 @@ export const CreateAcc = () => {
     }
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/register", {
+      const response = await fetch("http://localhost:5000/api/createacc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -27,7 +27,7 @@ export const CreateAcc = () => {
 
       if (response.ok) {
         setMessage("✅ Account created successfully!");
-        setTimeout(() => navigate("/"), 1500);
+        setTimeout(() => navigate("/auth/login"), 1500);
       } else {
         setMessage(`⚠️ ${data.message || "Registration failed"}`);
       }
@@ -75,7 +75,7 @@ export const CreateAcc = () => {
 
       <p style={{ marginTop: "10px" }}>
         Already have an account?{" "}
-        <a href="/">Login</a>
+        <a href="/login">Login</a>
       </p>
     </div>
   );

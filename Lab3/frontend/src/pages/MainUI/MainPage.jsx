@@ -81,6 +81,7 @@ export default function CarparkMap() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState(null);
   const navigate = useNavigate();
 
   // 🗂️ Fetch carpark info + availability
@@ -159,6 +160,7 @@ const total_lots = totalLots || "N/A";
         //  console.log("Merged sample:", merged.slice(0, 5));
         setCarparks(merged);
         setFiltered(merged);
+        setLastUpdated(new Date().toLocaleTimeString());
       } catch (err) {
         console.error("Error fetching carparks:", err);
         alert("Failed to load carpark data.");
@@ -168,6 +170,10 @@ const total_lots = totalLots || "N/A";
     }
 
     fetchCarparks();
+
+    // Auto-refresh every minute
+    const interval = setInterval(fetchCarparks, 60000);
+    return () => clearInterval(interval); //cleanup on unmount
   }, []);
 
   // Custom marker icons based on availability
@@ -300,6 +306,7 @@ const handleSearch = async () => {
         </MapContainer>
       </div>
       {/* 🔎 Search results list */}
+      <p>Last updated: {lastUpdated}</p>
       <ul
         id="search-results"
         className="search-results-list"

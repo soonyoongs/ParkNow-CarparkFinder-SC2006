@@ -3,9 +3,10 @@ from flask import Flask, request, jsonify
 import requests
 from flask_cors import CORS
 from boundaryClass import AuthenticationInterface, UserInterface
-from controlClass import AuthenticationControl, ParkingLocationControl, ParkingTimerControl
+from controlClass import AuthenticationControl, ParkingLocationControl, ParkingTimerControl, CarparkDataControl
 from systemobjects import ParkingFee
 from persistent_data import CarparkDatabase
+from datetime import datetime
 
 class ParkingAppBackend:
     def __init__(self):
@@ -15,6 +16,7 @@ class ParkingAppBackend:
         self.auth_control = AuthenticationControl()
         self.location_control = ParkingLocationControl()
         self.timer_control = ParkingTimerControl()
+        self.data_control = CarparkDataControl()
     
     def register_user(self, name: str, email: str, password: str, vehicle_number: str) -> Dict:
         return self.auth_control.register_user(name, email, password, vehicle_number)
@@ -57,18 +59,22 @@ class ParkingAppBackend:
 app = Flask(__name__)
 CORS(app, supports_credentials=True, resources= {r"/api/*":{"origins": "http://localhost:3000"}})
 backend = ParkingAppBackend()
+backend.data_control.start_auto_refresh(interval=60)
 
-# to be further developed
-# @app.route('/register', methods=['POST'])
-# def register():
-#     data = request.get_json()
-#     result = backend.register_user(
-#         name=data['name'],
-#         email=data['email'],
-#         password=data['password'],
-#         vehicle_number=data['vehicle_number']
-#     )
-#     return jsonify(result)
+
+@app.route('/api/createacc', methods=['POST', 'OPTIONS'])
+def createacc():
+    if request.method == 'OPTIONS':
+        response = app.make_default_options_response()
+        return response
+    data = request.get_json()
+    result = backend.register_user(
+        # name=data['name'],
+        email=data['email'],
+        password=data['password'],
+        # vehicle_number=data['vehicle_number']
+    )
+    return jsonify(result)
 
 # Sample users (for testing)
 SAMPLE_USERS = [
@@ -114,6 +120,7 @@ def login():
 @app.route('/api/carparks', methods =['GET'])
 def get_carparks():
     try:
+        backend.data_control.refresh_availability()
         # Carpark info
         info_url = "https://data.gov.sg/api/action/datastore_search?resource_id=d_23f946fa557947f93a8043bbef41dd09&limit=500"
         info_resp = requests.get(info_url)
@@ -129,7 +136,7 @@ def get_carparks():
             "info": info_data.get("result", {}).get("records", []),
             "availability": avail_data.get("items", [])[0].get("carpark_data", [])
         }
-
+        print("Fetching carparks at: ", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         return jsonify(result)
 
     except Exception as e:

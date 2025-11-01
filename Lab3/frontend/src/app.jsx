@@ -13,6 +13,7 @@ function App() {
       <Routes>
         {/* Public route (before login) */}
         <Route path="/login" element={<LoginUI />} />
+        <Route path="/create-account" element={<CreateAccount />} /> 
 
         {/* Protected routes (pages only accesible after login*/}
         <Route
@@ -56,6 +57,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

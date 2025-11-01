@@ -67,7 +67,7 @@ export const Login = () => {
         New user?{"  "}
         <span
           style={{ color: "blue", textDecoration: "underline", cursor: "pointer" }}
-          onClick={() => navigate("/create-account")}
+          onClick={() => navigate("/createacc")}
         >
           Create account
         </span>

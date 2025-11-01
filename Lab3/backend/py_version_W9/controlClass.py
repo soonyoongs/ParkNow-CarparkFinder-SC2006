@@ -41,7 +41,7 @@ class AuthenticationControl:
         
         user = User(name, email, password, vehicle_number)
         if self.db.add_user(user):
-            return {"success": True, "message": "Registration successful", "user": user}
+            return {"success": True, "message": "Registration successful", "user": {"name": user.name, "email": user.email, "password": user.hashed_password, "vehicle_number": user.vehicle_number}}
         else:
             return {"success": False, "message": "Registration failed"}
 

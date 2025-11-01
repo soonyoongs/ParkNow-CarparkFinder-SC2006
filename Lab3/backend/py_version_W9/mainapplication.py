@@ -69,10 +69,10 @@ def createacc():
         return response
     data = request.get_json()
     result = backend.register_user(
-        # name=data['name'],
+        name=data['name'],
         email=data['email'],
         password=data['password'],
-        # vehicle_number=data['vehicle_number']
+        vehicle_number=data['vehicleNumber']
     )
     return jsonify(result)
 
@@ -108,8 +108,8 @@ def login():
         if user:
             return jsonify({
                 "access_granted": True,
-                "user_id": user["user_id"],
-                "name": user["name"]
+                "user_id": user.user_id,
+                "name": user.name
             })
         else:
             return jsonify({

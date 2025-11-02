@@ -6,21 +6,50 @@ export default function FilterCarparks() {
   const navigate = useNavigate();
   const carparks = location.state?.carparks || [];
 
-  const [minLots, setMinLots] = useState(0);
-  const [lotType, setLotType] = useState("");
-  const [results, setResults] = useState([]);
-  
+  const [results, setResults] = useState(null);
+  const [inputs, setInputs] = useState({ minLots: "", lotType: "" });
+  const [appliedFilter, setAppliedFilter] = useState(null);
+
+  // Update filter inputs (does NOT affect results)
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setInputs((prev) => ({ ...prev, [name]: value }));
+  };
 
   const applyFilter = () => {
     const filtered = carparks.filter((cp) => {
-      const available = isNaN(parseInt(cp.lots_available))? 0 : parseInt(cp.lots_available);
-      const matchesLots = available >= minLots;
-      const matchesType = lotType === "" || cp.lot_type === lotType;
+      const breakdown = cp.lot_breakdown || {};
+      const { minLots, lotType } = inputs;
+
+      let available = 0;
+
+      if (lotType === "" || lotType === "Any") {
+        // sum all available lots
+        available = Object.values(breakdown).reduce(
+          (sum, t) => sum + (parseInt(t.available) || 0),
+          0
+        );
+      } else {
+        available = parseInt(breakdown[lotType]?.available || 0);
+      }
+
+      const matchesLots =
+        available >= (parseInt(minLots) || 0) || isNaN(parseInt(minLots));
+      const matchesType = lotType === "" || lotType === "Any" || breakdown[lotType];
+
       return matchesLots && matchesType;
     });
-    console.log("Filtered Carparks:", filtered);
+
+    // ✅ Only now update results
     setResults(filtered);
+    setAppliedFilter(inputs); //lock in applied filter
   };
+
+  const clearFilter = () => {
+    setInputs({ minLots: "", lotType: "" });
+    setResults(null);
+  };
+
 
   return (
     <div className="filter-top">
@@ -28,19 +57,21 @@ export default function FilterCarparks() {
 
       <div>
         <label className="block">
-          Minimum Available Lots:{"  "}
+          Minimum Available Lots:
           <input
+            name="minLots"
             type="number"
-            value={minLots}
-            onChange={(e) => setMinLots(e.target.value)}
+            value={inputs.minLots}
+            onChange ={handleChange}
           />
         </label>
         <br />
         <label className="block">
           Lot Type: {" "}
           <select
-            value={lotType}
-            onChange={(e) => setLotType(e.target.value)}
+            name="lotType"
+            value={inputs.lotType}
+            onChange={handleChange}
           >
             <option value="">Any</option>
             <option value="C">Car</option>
@@ -56,6 +87,11 @@ export default function FilterCarparks() {
             Apply Filter
           </button>
           <button
+            onClick={clearFilter}
+          >
+            Clear Filter
+          </button>
+          <button
             onClick={() => navigate("/main")}
           >
             Back
@@ -63,17 +99,40 @@ export default function FilterCarparks() {
         </div>
       </div>
 
-      <ul className="filter-results">
-        {results.length > 0 ? (
-          results.map((cp) => (
-            <li key={cp.car_park_no}>
-              {cp.car_park_no} — {cp.lots_available} lots ({cp.lot_type})
-            </li>
-          ))
-        ) : (
-          <li>No carparks found.</li>
-        )}
-      </ul>
+      {results && (
+        <div className="results">
+          <h2>
+            {results.length} carparks found:
+          </h2>
+          <ul className="results-list">
+            {results.map((cp) => {
+              const breakdown = cp.lot_breakdown || {};
+              const { lotType } = appliedFilter;
+
+              const lotData =
+                lotType === "" || lotType === "Any"
+                  ? Object.values(breakdown).reduce(
+                      (sum, t) => sum + (parseInt(t.available) || 0),
+                      0
+                    )
+                  : breakdown[lotType];
+
+              const display =
+                lotType === "" || lotType === "Any"
+                  ? `${lotData} available (all types)`
+                  : lotData
+                  ? `${lotData.available}/${lotData.total} (${lotType})`
+                  : `No data for ${lotType}`;
+
+              return (
+                <li key={cp.car_park_no}>
+                  <strong>{cp.car_park_no}</strong> — {display}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

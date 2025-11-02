@@ -18,11 +18,7 @@ export default function CarparkDetail() {
       allSaved.push(cp);
       localStorage.setItem("allSavedLocations", JSON.stringify(allSaved));
       alert("Location saved!");
-<<<<<<< HEAD
-      window.location.href = "/"; // or use React Router navigate()
-=======
-      window.location.href = "/MainPage"; // or use React Router navigate()
->>>>>>> 09f864a5cf753c9c87c6916cbaa93235b87610f2
+      window.location.href = "/track"; // or use React Router navigate()
     } else {
       alert("Location already saved!");
     }

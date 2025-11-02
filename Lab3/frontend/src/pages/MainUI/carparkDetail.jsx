@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTracking } from "../ParkingSessionUI/tracking";
 
 export default function CarparkDetail() {
+  const { startTracking, isTracking, startLocation } = useTracking();
   const [carpark, setCarpark] = useState(null);
-
+  const navigate = useNavigate();
   useEffect(() => {
     const cp = JSON.parse(localStorage.getItem("selectedCarpark"));
     if (cp) {
@@ -12,15 +15,45 @@ export default function CarparkDetail() {
 
   // ==== SAVE LOCATION ====
   const saveCurrentLocation = (cp) => {
-    let allSaved =
-      JSON.parse(localStorage.getItem("allSavedLocations") || "[]");
-    if (!allSaved.some((item) => item.car_park_no === cp.car_park_no)) {
+    const allSaved = JSON.parse(localStorage.getItem("allSavedLocations") || "[]");
+    const alreadySaved = allSaved.some((item) => item.car_park_no === cp.car_park_no);
+
+    // detect a previous session that started at this carpark (even if stopped)
+    const prevSessionHere =
+      startLocation &&
+      (startLocation.car_park_no === cp.car_park_no ||
+        startLocation.carpark_number === cp.car_park_no ||
+        startLocation.carpark_id === cp.car_park_no);
+    
+    // check last stopped session persisted in sessionStorage
+    let lastStopped = null;
+    try {
+      lastStopped = JSON.parse(sessionStorage.getItem("tracking_lastStopped") || "null");
+    } catch {}
+    const prevStoppedHere =
+      lastStopped &&
+      (lastStopped.car_park_no === cp.car_park_no ||
+        lastStopped.carpark_number === cp.car_park_no ||
+        lastStopped.carpark_id === cp.car_park_no);
+
+    // if new location (not saved and no previous session), create and start immediately
+    if (!alreadySaved && !prevSessionHere) {
       allSaved.push(cp);
       localStorage.setItem("allSavedLocations", JSON.stringify(allSaved));
-      alert("Location saved!");
-      window.location.href = "/track"; // or use React Router navigate()
-    } else {
-      alert("Location already saved!");
+      alert("Starting parking session at this location...");
+      startTracking(cp);
+      navigate("/track");
+      return;
+    }
+
+    // otherwise ask user before starting a new session (covers saved and previously-stopped sessions)
+    const startNew = window.confirm(
+      "You have started tracking at this location before. Start a new parking session at this location?"
+    );
+    if (startNew) {
+      alert("Starting new parking session at this location...");
+      startTracking(cp);
+      navigate("/track");
     }
   };
 
@@ -64,18 +97,24 @@ export default function CarparkDetail() {
           <strong>Available Lots:</strong> {carpark.lots_available} / {carpark.total_lots}
         </p>
          {carpark.lot_breakdown && Object.entries(carpark.lot_breakdown).map(([type, data]) => {
-          const lotNames = {
-            C: "Car",
-            H: "Heavy Vehicle",
-            M: "Motorcycle"
-          };
-          const label = lotNames[type] || type;
-          return(
-          <div key={type}>
-        {label}: {data.available} / {data.total}
-        </div>
-        );
-      })}
+           const lotNames = {
+             C: "Car",
+             H: "Heavy Vehicle",
+             Y: "Motorcycle",
+             S: "Motorcycle with side car"
+           };
+
+           // if type is not in lotNames, do not render anything
+           if (!(type in lotNames)) return null;
+           if (data.total === 0) return null;
+           const label = lotNames[type];
+           return (
+             <div key={type}>
+               {label}: {data.available} / {data.total}
+             </div>
+           );
+         })}
+      
         
       </div>
 
@@ -85,7 +124,7 @@ export default function CarparkDetail() {
           onClick={() => saveCurrentLocation(carpark)}
           className="bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
         >
-          Save Location
+          Start Parking Here!
         </button>
         <button
           id="navigate-btn"
@@ -96,7 +135,7 @@ export default function CarparkDetail() {
         </button>
 
         <button
-          onClick={() => (window.location.href = "/main")}
+          onClick={() => navigate("/main")}
         >
           Back
         </button>

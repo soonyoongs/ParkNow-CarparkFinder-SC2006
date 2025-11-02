@@ -1,46 +1,139 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, createContext, useContext } from "react";
+import { useNavigate } from "react-router-dom";
 
-export default function TrackParking() {
+const TrackingContext = createContext(null);
+
+// Provider to keep the timer running across routes
+export function TrackingProvider({ children }) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [isTracking, setIsTracking] = useState(true);
-  const [showSummary, setShowSummary] = useState(false); // Controls summary view
+  const [isTracking, setIsTracking] = useState(false);
+  const [sessionStart, setSessionStart] = useState(null);
+  const [startLocation, setStartLocation] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem("tracking_startLocation");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+     return null;
+    }
+  });
 
-  // 🕒 Timer effect
   useEffect(() => {
-    if (!isTracking) return;
+    let interval = null;
+    if (isTracking) {
+      const start = sessionStart ?? Date.now();
+      if (!sessionStart) setSessionStart(start);
+      interval = setInterval(() => {
+        setElapsedSeconds(Math.floor((Date.now() - start) / 1000));
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isTracking, sessionStart]);
 
-    const startTime = new Date();
-    const interval = setInterval(() => {
-      const elapsed = Math.floor((new Date() - startTime) / 1000);
-      setElapsedSeconds(elapsed);
-    }, 1000);
+  const startTracking = (location = null) => {
+    const start = Date.now();
+    setSessionStart(start);
+    setElapsedSeconds(0);
+    setIsTracking(true);
+    if (location) {
+      setStartLocation(location);
+      try { sessionStorage.setItem("tracking_startLocation", JSON.stringify(location)); 
+        sessionStorage.removeItem("tracking_lastStopped"); // clear previous stopped marker
+      } catch {}
+    }
+  };
 
-    return () => clearInterval(interval);
-  }, [isTracking]);
+  const stopTracking = () => {
+    setIsTracking(false);
+  
+    try {
+      if (startLocation) {
+        sessionStorage.setItem("tracking_lastStopped", JSON.stringify(startLocation));
+      } else {
+        // if no startLocation in state, ensure any in sessionStorage remains
+      }
 
-  // 🧮 Derived values
+      // remove live startLocation so provider reflects stopped state
+      setStartLocation(null);
+      sessionStorage.removeItem("tracking_startLocation");
+    } catch (e) {
+      console.error("Error persisting last stopped location:", e);
+    }
+
+    try {
+      if (startLocation && startLocation.car_park_no) {
+        const allSaved = JSON.parse(localStorage.getItem("allSavedLocations") || "[]");
+        const filtered = allSaved.filter(item => item.car_park_no !== startLocation.car_park_no);
+        localStorage.setItem("allSavedLocations", JSON.stringify(filtered));
+      }
+    } catch (e) {
+      // ignore storage errors
+      console.error("Error updating saved locations on stop:", e);
+    }
+  };
+
+  const resetTracking = () => {
+    setIsTracking(false);
+    setSessionStart(null);
+    setElapsedSeconds(0);
+    setStartLocation(null);
+    try { sessionStorage.removeItem("tracking_startLocation"); } catch {}
+  };
+
+  return (
+    <TrackingContext.Provider
+      value={{
+        elapsedSeconds,
+        isTracking,
+        sessionStart,
+        startTracking,
+        stopTracking,
+        resetTracking,
+        startLocation
+      }}
+    >
+      {children}
+    </TrackingContext.Provider>
+  );
+}
+
+export function useTracking() {
+  return useContext(TrackingContext);
+}
+
+// UI component that consumes the tracking context
+export default function TrackParking() {
+  const { elapsedSeconds, isTracking, stopTracking, startLocation } = useTracking();
+  const [showSummary, setShowSummary] = useState(false);
+  const navigate = useNavigate();
+
   const minutes = Math.floor(elapsedSeconds / 60);
   const seconds = elapsedSeconds % 60;
   const fee = ((elapsedSeconds / 3600) * 1.5).toFixed(2); // $1.50/hr
 
-  // 🛑 Stop tracking and show summary
-  const stopTracking = () => {
-    setIsTracking(false);
+  const handleStop = () => {
+    stopTracking();
     setShowSummary(true);
   };
 
-  // 🔙 Back to main page
-  const goBack = () => {
-    window.location.href = "/main";
-  };
-
+  const goBack = () => navigate("/main");
+  console.log("Start Location:", startLocation);
+  let locLabel = "No location recorded";
+  if (startLocation) {
+    const cpno = startLocation.car_park_no ?? startLocation.carpark_number;
+    locLabel =
+      startLocation.carpark_id ??
+      (cpno ? String(cpno) : startLocation.development ?? startLocation.name ?? startLocation.address ?? "Saved location");
+  }
   return (
     <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow text-center">
       {!showSummary ? (
         <>
-          <h1 className="text-2xl font-semibold mb-6">Track Parking</h1>
+          <h1>Track Parking</h1>
 
           <div id="parking-info" className="space-y-2 mb-6">
+            <p><strong>Parking Location: </strong>{locLabel}</p>
             <p className="text-lg">
               Elapsed Time:{" "}
               <span id="elapsed-time" className="font-mono">
@@ -54,7 +147,7 @@ export default function TrackParking() {
 
           <div className="flex flex-col gap-3">
             <button
-              onClick={stopTracking}
+              onClick={handleStop}
               className="bg-red-600 text-white py-2 rounded hover:bg-red-700"
             >
               Stop Tracking

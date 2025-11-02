@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTracking } from "../ParkingSessionUI/tracking";
 import {
   MapContainer,
   TileLayer,
@@ -82,6 +83,8 @@ export default function CarparkMap() {
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState(null);
+
+  const { isTracking, startTracking } = useTracking();
   const navigate = useNavigate();
 
   // 🗂️ Fetch carpark info + availability
@@ -230,6 +233,19 @@ const handleSearch = async () => {
 
   if (loading) return <p className="p-4">Loading carparks...</p>;
 
+  // add handler for "Track My Parking" button
+  const handleTrackMyParking = () => {
+    if (isTracking) {
+      // go to the running tracking page
+      navigate("/track");
+      return;
+    }
+    // optionally start a new session without selecting a carpark
+    if (alert("No active parking session. Select a carpark to start tracking.")) {
+      startTracking();
+      navigate("/track");
+    }
+  };
   return (
     <div className="homepage">
       {/* 🔍 Search bar */}
@@ -250,9 +266,9 @@ const handleSearch = async () => {
           Search
         </button>
         <button className="m-4 p-3 bg-green-600 text-white rounded shadow fixed bottom-0 right-0"
-        onClick={() => window.location.href = "/track"}
+        onClick={handleTrackMyParking}
       >
-        Track Parking
+        Track My Parking
       </button>
       <button className="m-4 p-3 bg-gray-600 text-white rounded shadow fixed bottom-0 left-0"
         onClick={() => navigate("/filter", { state: {carparks} })}
@@ -294,7 +310,7 @@ const handleSearch = async () => {
                 <button
                   onClick={() => {
     localStorage.setItem("selectedCarpark", JSON.stringify(cp));
-    window.location.href = "/details"; // or use React Router navigate('/details')
+    navigate("/details"); // or use React Router navigate('/details')
   }}
   className= "details-button"
                 >

@@ -74,6 +74,7 @@ def createacc():
         password=data['password'],
         vehicle_number=data['vehicleNumber']
     )
+
     return jsonify(result)
 
 # Sample users (for testing)
@@ -101,11 +102,12 @@ def login():
 
         db = CarparkDatabase.get_instance()
         user = db.get_user(email)
+       
 
     # Look for the user in sample users
         # user = next((u for u in SAMPLE_USERS if u["email"] == email and u["password"] == password), None)
 
-        if user:
+        if user and getattr(user, "hashed_password", None) == user._hash_password(password):
             return jsonify({
                 "access_granted": True,
                 "user_id": user.user_id,

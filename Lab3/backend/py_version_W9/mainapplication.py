@@ -60,7 +60,7 @@ app = Flask(__name__)
 CORS(app, supports_credentials=True, resources= {r"/api/*":{"origins": "http://localhost:3000"}})
 backend = ParkingAppBackend()
 backend.data_control.start_auto_refresh(interval=60)
-
+# Sample users (for testing)
 
 @app.route('/api/createacc', methods=['POST', 'OPTIONS'])
 def createacc():
@@ -77,23 +77,6 @@ def createacc():
 
     return jsonify(result)
 
-# Sample users (for testing)
-SAMPLE_USERS = [
-    {
-        "user_id": "1",
-        "name": "John Doe",
-        "email": "john@example.com",
-        "password": "password123",
-        "vehicle_number": "ABC123"
-    },
-    {
-        "user_id": "2",
-        "name": "Jane Smith",
-        "email": "jane@example.com",
-        "password": "mypassword",
-        "vehicle_number": "XYZ789"
-    }
-]
 @app.route('/api/auth/login', methods=['POST'])
 def login():
         data = request.get_json()
@@ -139,19 +122,19 @@ def get_carparks():
             "availability": avail_data.get("items", [])[0].get("carpark_data", [])
         }
         print("Fetching carparks at: ", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        return jsonify(result)
+        return jsonify(result),200
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-@app.route('/api/discover', methods=['GET'])
-def discover():
-    filters = {
-        "min_available_lots": float(requests.args.get('min_available_lots', 0)),
-        "max_hourly_rate": float(requests.args.get('max_hourly_rate', 999))
-    }
-    result = backend.discover_nearby_carparks(filters)
-    return jsonify(result)
+# @app.route('/api/discover', methods=['GET'])
+# def discover():
+#     filters = {
+#         "min_available_lots": float(requests.args.get('min_available_lots', 0)),
+#         "max_hourly_rate": float(requests.args.get('max_hourly_rate', 999))
+#     }
+#     result = backend.discover_nearby_carparks(filters)
+#     return jsonify(result)
 
 @app.route('/api/start', methods=['POST'])
 def start_parking():

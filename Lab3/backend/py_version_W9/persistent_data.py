@@ -10,7 +10,8 @@ class CarparkDatabase:
     def __init__(self):
         self.carpark_list: List[Carpark] = []
         #Sample Users: list of dicts
-        self.users = [
+        self.users = []
+        sample_users = [
             {
                 "user_id": "1",
                 "name": "John Doe",
@@ -26,6 +27,23 @@ class CarparkDatabase:
                 "vehicle_number": "XYZ789"
             }
         ]
+        for su in sample_users:
+            try:
+                # create a User object using the same constructor your app uses
+                uobj = User(su["name"], su["email"], su["password"], su["vehicle_number"])
+                uobj.user_id = su["user_id"]
+                # add_user will convert the User object into the internal dict format
+                self.add_user(uobj)
+            except Exception:
+               # fallback: if User constructor differs, append as dict to avoid missing sample data
+                if not any(x["email"] == su["email"] for x in self.users):
+                    self.users.append({
+                        "user_id": su["user_id"],
+                        "name": su["name"],
+                        "email": su["email"],
+                        "password": su["password"],
+                        "vehicle_number": su["vehicle_number"]
+                    })
         self.parking_sessions: Dict[str, ParkingSession] = {}
         self.last_updated = datetime.now()
         

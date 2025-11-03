@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Dict
-from controlClass import  CarparkDiscoveryControl, NavigationControl, ParkingTimerControl, ParkingLocationControl
+from controlClass import  CarparkDiscoveryControl, ParkingTimerControl, ParkingLocationControl
 from systemobjects import Carpark
 
 
@@ -54,7 +54,7 @@ class AuthenticationInterface:
 class UserInterface:
     def __init__(self):
         self.discovery_control = CarparkDiscoveryControl()
-        self.navigation_control = NavigationControl()
+        # self.navigation_control = NavigationControl()
         self.timer_control = ParkingTimerControl()
         self.location_control = ParkingLocationControl()
         self.gps_interface = GPSInterface()
@@ -112,6 +112,6 @@ class UserInterface:
     def display_timer(self, session_id: str) -> Dict:
         return self.timer_control.update_duration_fee(session_id)
     
-    def show_navigation(self, carpark: Carpark) -> Dict:
-        user_location = self.gps_interface.get_location()
-        return self.navigation_control.generate_directions(user_location, carpark)
+    # def show_navigation(self, carpark: Carpark) -> Dict:
+    #     user_location = self.gps_interface.get_location()
+    #     return self.navigation_control.generate_directions(user_location, carpark)

@@ -204,25 +204,40 @@ const handleSearch = async () => {
     return;
   }
 
-  const query = searchQuery.trim().toLowerCase();
+//   const query = searchQuery.trim().toLowerCase();
 
-  try {
-    const res = await fetch("http://localhost:5000/api/discover", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query }),
-    });
+//   try {
+//     const res = await fetch("http://localhost:5000/api/carparks", {
+//       method: "GET",
+//       headers: { "Content-Type": "application/json" },
+//       body: JSON.stringify({ query }),
+//     });
 
-    if (!res.ok) throw new Error("Backend filter failed");
-    const filteredData = await res.json();
-    setFiltered(filteredData);
-  } catch (err) {
-    console.error("Backend filtering failed, using local filter:", err);
-    const localResults = carparks.filter((cp) =>
+//     if (!res.ok) throw new Error("Backend filter failed");
+//     const filteredData = await res.json();
+//     setFiltered(filteredData);
+//   } catch (err) {
+//     console.error("Backend filtering failed, using local filter:", err);
+//     const localResults = carparks.filter((cp) =>
+//       cp.car_park_no.toLowerCase().includes(query)
+//     );
+//     setFiltered(localResults);
+//   }
+// };
+const query = (searchQuery || "").trim().toLowerCase();
+  if (!query) {
+    setFiltered(carparks);
+    return;
+  }
+
+  const localResults = carparks.filter((cp) =>
       cp.car_park_no.toLowerCase().includes(query)
     );
-    setFiltered(localResults);
-  }
+
+    if (localResults.length === 0) {
+      alert("No carparks found.");
+    }
+  setFiltered(localResults);
 };
 
   // 🧭 Center map and highlight selected carpark

@@ -122,35 +122,35 @@ class ParkingLocationControl:
                 "message": "Failed to save car location"
             }
     
-    def adjust_manual_location(self, session_id: str, new_level: str, new_lot: str) -> Dict:
-        session = self.db.get_parking_session(session_id)
-        if not session:
-            return {"success": False, "message": "Session not found"}
+    # def adjust_manual_location(self, session_id: str, new_level: str, new_lot: str) -> Dict:
+    #     session = self.db.get_parking_session(session_id)
+    #     if not session:
+    #         return {"success": False, "message": "Session not found"}
         
-        session.level_number = new_level
-        session.lot_number = new_lot
+    #     session.level_number = new_level
+    #     session.lot_number = new_lot
         
-        if self.db.update_parking_session(session):
-            return {
-                "success": True,
-                "message": "Location adjusted successfully",
-                "new_location": f"Level {new_level}, Lot {new_lot}"
-            }
-        else:
-            return {"success": False, "message": "Failed to adjust location"}
+    #     if self.db.update_parking_session(session):
+    #         return {
+    #             "success": True,
+    #             "message": "Location adjusted successfully",
+    #             "new_location": f"Level {new_level}, Lot {new_lot}"
+    #         }
+    #     else:
+    #         return {"success": False, "message": "Failed to adjust location"}
     
-    def send_confirmation(self, session_id: str) -> Dict:
-        session = self.db.get_parking_session(session_id)
-        if session:
-            return {
-                "success": True,
-                "message": "Location confirmed",
-                "session_id": session_id,
-                "location": f"Level {session.level_number}, Lot {session.lot_number}",
-                "start_time": session.start_time
-            }
-        else:
-            return {"success": False, "message": "Session not found"}
+    # def send_confirmation(self, session_id: str) -> Dict:
+    #     session = self.db.get_parking_session(session_id)
+    #     if session:
+    #         return {
+    #             "success": True,
+    #             "message": "Location confirmed",
+    #             "session_id": session_id,
+    #             "location": f"Level {session.level_number}, Lot {session.lot_number}",
+    #             "start_time": session.start_time
+    #         }
+    #     else:
+    #         return {"success": False, "message": "Session not found"}
 
 class CarparkDiscoveryControl:
     def __init__(self):
@@ -177,49 +177,49 @@ class CarparkDiscoveryControl:
             })
         return result
 
-class NavigationControl:
-    def __init__(self):
-        from boundaryClass import GPSInterface
-        self.gps_interface = GPSInterface()
+# class NavigationControl:
+#     def __init__(self):
+#         from boundaryClass import GPSInterface
+#         self.gps_interface = GPSInterface()
     
-    def generate_directions(self, start_location: Dict, end_carpark: Carpark) -> Dict:
-        # 模拟生成导航路线
-        try:
-            start_coords = self.gps_interface.get_location()
+    # def generate_directions(self, start_location: Dict, end_carpark: Carpark) -> Dict:
+    #     # 模拟生成导航路线
+    #     try:
+    #         start_coords = self.gps_interface.get_location()
             
-            directions = {
-                "start": start_location,
-                "destination": end_carpark.get_location(),
-                "distance_km": 2.5,  # 模拟距离
-                "estimated_time_minutes": 15,
-                "steps": [
-                    f"Start from {start_location}",
-                    f"Head north on Main St for 1.2 km",
-                    f"Turn right onto {end_carpark.location}",
-                    f"Destination will be on the right"
-                ]
-            }
-            return directions
-        except Exception as e:
-            return self.handle_gps_signal_failure(e)
+    #         directions = {
+    #             "start": start_location,
+    #             "destination": end_carpark.get_location(),
+    #             "distance_km": 2.5,  # 模拟距离
+    #             "estimated_time_minutes": 15,
+    #             "steps": [
+    #                 f"Start from {start_location}",
+    #                 f"Head north on Main St for 1.2 km",
+    #                 f"Turn right onto {end_carpark.location}",
+    #                 f"Destination will be on the right"
+    #             ]
+    #         }
+    #         return directions
+    #     except Exception as e:
+    #         return self.handle_gps_signal_failure(e)
     
-    def handle_gps_signal_failure(self, error: Exception) -> Dict:
-        return {
-            "success": False,
-            "error": "GPS signal failure",
-            "message": "Please check your GPS connection and try again"
-        }
+    # def handle_gps_signal_failure(self, error: Exception) -> Dict:
+    #     return {
+    #         "success": False,
+    #         "error": "GPS signal failure",
+    #         "message": "Please check your GPS connection and try again"
+    #     }
     
-    def calculate_travel_time(self, distance_km: float, traffic_condition: str = "normal") -> int:
-        # 根据距离和交通状况计算预计时间
-        base_speed = 30  # km/h in normal traffic
-        if traffic_condition == "heavy":
-            base_speed = 15
-        elif traffic_condition == "light":
-            base_speed = 40
+    # def calculate_travel_time(self, distance_km: float, traffic_condition: str = "normal") -> int:
+    #     # 根据距离和交通状况计算预计时间
+    #     base_speed = 30  # km/h in normal traffic
+    #     if traffic_condition == "heavy":
+    #         base_speed = 15
+    #     elif traffic_condition == "light":
+    #         base_speed = 40
         
-        travel_time_hours = distance_km / base_speed
-        return int(travel_time_hours * 60)  # 返回分钟数
+    #     travel_time_hours = distance_km / base_speed
+    #     return int(travel_time_hours * 60)  # 返回分钟数
 
 class ParkingTimerControl:
     def __init__(self):
@@ -284,18 +284,18 @@ class ParkingTimerControl:
             "current_fee": current_fee
         }
     
-    def send_reminders(self, session_id: str, reminder_type: str = "duration") -> bool:
-        session = self.db.get_parking_session(session_id)
-        if not session:
-            return False
+    # def send_reminders(self, session_id: str, reminder_type: str = "duration") -> bool:
+    #     session = self.db.get_parking_session(session_id)
+    #     if not session:
+    #         return False
         
-        duration = session.calculate_parking_duration()
+    #     duration = session.calculate_parking_duration()
         
-        if reminder_type == "duration" and duration >= 60:
-            print(f"Reminder: You have been parked for {duration} minutes.")
-            return True
-        elif reminder_type == "completion" and duration >= 120: # 示例：停车2小时
-            print(f"Reminder: Parking session {session_id} ending soon.")
-            return True
+    #     if reminder_type == "duration" and duration >= 60:
+    #         print(f"Reminder: You have been parked for {duration} minutes.")
+    #         return True
+    #     elif reminder_type == "completion" and duration >= 120: # 示例：停车2小时
+    #         print(f"Reminder: Parking session {session_id} ending soon.")
+    #         return True
         
-        return False
+    #     return False

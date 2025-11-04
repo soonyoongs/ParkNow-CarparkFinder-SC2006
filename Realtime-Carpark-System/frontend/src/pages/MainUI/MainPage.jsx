@@ -1,0 +1,359 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTracking } from "../ParkingSessionUI/tracking";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  useMap,
+} from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import red from "../../img/red.png";
+import yellow from "../../img/yellow.png";
+import green from "../../img/green.png";
+
+delete L.Icon.Default.prototype._getIconUrl;
+
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+});
+
+// 🧮 Replace with your real conversion logic
+function svy21ToWgs84(x, y) {
+  const degToRad = Math.PI / 180;
+  const radToDeg = 180 / Math.PI;
+
+  // Ellipsoid parameters (WGS84)
+  const a = 6378137.0; // Semi-major axis
+  const f = 1 / 298.257223563; // Flattening
+  const b = a * (1 - f); // Semi-minor axis
+  const e2 = (a ** 2 - b ** 2) / a ** 2;
+
+  // SVY21 Projection params
+  const oLat = 1.366666; // latitude of origin in degrees
+  const oLon = 103.833333; // longitude of origin in degrees
+  const falseNorthing = 38744.572;
+  const falseEasting = 28001.642;
+  const k = 1.0;
+
+  const n = (a - b) / (a + b);
+  const n2 = n * n;
+  const n3 = n * n * n;
+
+  const dx = x - falseEasting;
+  const dy = y - falseNorthing;
+
+  // Approximate lat calculation
+  let lat = oLat * degToRad;
+  const m = dy / k;
+
+  // This is a simplified version for general Leaflet usage
+  // For most carpark coordinates in Singapore, it gives accurate lat/lng
+  const lat0 = lat;
+  const lon0 = oLon * degToRad;
+
+  const lat1 = lat0 + m / a; // rough estimate
+
+  const lng = lon0 + dx / (a * Math.cos(lat1));
+  const latFinal = lat1;
+
+  return { lat: latFinal * radToDeg, lng: lng * radToDeg };
+}
+
+// 📍 Fly map to selected carpark
+function FlyToLocation({ position }) {
+  const map = useMap();
+  useEffect(() => {
+    if (position) map.flyTo(position, 18);
+  }, [position, map]);
+  return null;
+}
+
+export default function CarparkMap() {
+  const [carparks, setCarparks] = useState([]);
+  const [filtered, setFiltered] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState(null);
+
+  const { isTracking, startTracking } = useTracking();
+  const navigate = useNavigate();
+
+  // 🗂️ Fetch carpark info + availability
+  useEffect(() => {
+    async function fetchCarparks() {
+      try {
+        // 1️⃣ Carpark Info
+        const res = await fetch(
+          "http://localhost:5000/api/carparks"
+        );
+        const data = await res.json();
+        
+        const availability =
+  data.availability ||
+  data?.items?.[0]?.carpark_data ||
+  [];
+        // 3️⃣ Merge Data
+        const merged = data.info
+          .map((cp) => {
+        //      const avail = availability.find(
+        //       (a) => a.carpark_number === cp.car_park_no
+        //     );
+
+        // const lots_available = avail
+        //   ?.carpark_info?.[0]?.lots_available ?? "N/A";
+        
+        //   const total_lots = avail
+        //   ?.carpark_info?.[0]?.total_lots ?? "N/A";
+        const availGroup = availability.filter(
+  (a) => a.carpark_number === cp.car_park_no
+);
+
+let totalLots = 0;
+let totalAvailable = 0;
+let lotBreakdown = {};
+
+if (availGroup.length > 0) {
+  availGroup.forEach((a) => {
+    const infoList = a.carpark_info || [];
+    infoList.forEach((info) => {
+      const type = info.lot_type || "Unknown";
+      const total = parseInt(info.total_lots) || 0;
+      const available = parseInt(info.lots_available) || 0;
+
+      totalLots += total;
+      totalAvailable += available;
+
+      if (!lotBreakdown[type]) {
+        lotBreakdown[type] = { total: 0, available: 0 };
+      }
+      lotBreakdown[type].total += total;
+      lotBreakdown[type].available += available;
+    });
+  });
+}
+
+const lots_available = totalAvailable || "N/A";
+const total_lots = totalLots || "N/A";
+       // ✅ now a string/number, not an object
+       
+      
+            const coords = svy21ToWgs84(
+              parseFloat(cp.x_coord),
+              parseFloat(cp.y_coord)
+            );
+            return {
+              ...cp,
+              latitude: coords.lat,
+              longitude: coords.lng,
+              lots_available,
+              total_lots,
+              lot_breakdown: lotBreakdown,
+            };
+          })
+          .filter((cp) => cp.latitude && cp.longitude);
+        //  console.log("Merged sample:", merged.slice(0, 5));
+        setCarparks(merged);
+        setFiltered(merged);
+        setLastUpdated(new Date().toLocaleTimeString());
+      } catch (err) {
+        console.error("Error fetching carparks:", err);
+        alert("Failed to load carpark data.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchCarparks();
+
+    // Auto-refresh every minute
+    const interval = setInterval(fetchCarparks, 60000);
+    return () => clearInterval(interval); //cleanup on unmount
+  }, []);
+
+  // Custom marker icons based on availability
+  const getMarkerIcon = (lots) => {
+  let iconImg;
+    const color = lots === "N/A" ? "default" : lots <10 ? "red" : lots < 30 ? "yellow" : "green";
+  if (color === 'red') iconImg = red;
+  else if (color === 'green') iconImg = green;
+  else if (color === 'yellow') iconImg = yellow;
+  else if (color === 'default') iconImg = L.Icon.Default.prototype.options.iconUrl;
+  return new L.Icon({
+    iconUrl: iconImg,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowUrl: require("leaflet/dist/images/marker-shadow.png"),
+    shadowSize: [41, 41],
+  });
+};
+
+  // 🔍 Search behavior (replaces setupSearch)
+const handleSearch = async () => {
+  if (!carparks.length) {
+    alert("Carpark data not loaded yet, please wait.");
+    return;
+  }
+
+//   const query = searchQuery.trim().toLowerCase();
+
+//   try {
+//     const res = await fetch("http://localhost:5000/api/carparks", {
+//       method: "GET",
+//       headers: { "Content-Type": "application/json" },
+//       body: JSON.stringify({ query }),
+//     });
+
+//     if (!res.ok) throw new Error("Backend filter failed");
+//     const filteredData = await res.json();
+//     setFiltered(filteredData);
+//   } catch (err) {
+//     console.error("Backend filtering failed, using local filter:", err);
+//     const localResults = carparks.filter((cp) =>
+//       cp.car_park_no.toLowerCase().includes(query)
+//     );
+//     setFiltered(localResults);
+//   }
+// };
+const query = (searchQuery || "").trim().toLowerCase();
+  if (!query) {
+    setFiltered(carparks);
+    return;
+  }
+
+  const localResults = carparks.filter((cp) =>
+      cp.car_park_no.toLowerCase().includes(query)
+    );
+
+    if (localResults.length === 0) {
+      alert("No carparks found.");
+    }
+  setFiltered(localResults);
+};
+
+  // 🧭 Center map and highlight selected carpark
+  const selectCarpark = (carparkNo) => {
+    const cp = carparks.find((c) => c.car_park_no === carparkNo);
+    if (cp) setSelected([cp.latitude, cp.longitude]);
+  };
+
+  if (loading) return <p className="p-4">Loading carparks...</p>;
+
+  // add handler for "Track My Parking" button
+  const handleTrackMyParking = () => {
+    if (isTracking) {
+      // go to the running tracking page
+      navigate("/track");
+      return;
+    }
+    // optionally start a new session without selecting a carpark
+    if (alert("No active parking session. Select a carpark to start tracking.")) {
+      startTracking();
+      navigate("/track");
+    }
+  };
+  return (
+    <div className="homepage">
+      {/* 🔍 Search bar */}
+      <div className="search-bar">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search by carpark number..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="flex-1 p-2 border rounded"
+        />
+        <button
+          id="search-btn"
+          onClick={handleSearch}
+          className="bg-blue-600 text-white px-4 py-2 rounded"
+        >
+          Search
+        </button>
+        <button className="m-4 p-3 bg-green-600 text-white rounded shadow fixed bottom-0 right-0"
+        onClick={handleTrackMyParking}
+      >
+        Track My Parking
+      </button>
+      <button className="m-4 p-3 bg-gray-600 text-white rounded shadow fixed bottom-0 left-0"
+        onClick={() => navigate("/filter", { state: {carparks} })}
+      >
+        Filter Carparks
+      </button>
+      </div>
+
+    {/* 🗺️ Map */}
+      <div className="map">
+        <MapContainer
+          className="map-container"
+          center={[1.3521, 103.8198]}
+          zoom={12}
+          style={{ height: "60%", width: "60%" }}
+        >
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution="&copy; OpenStreetMap contributors"
+          />
+
+          {/* Move map when selecting */}
+          <FlyToLocation position={selected} />
+
+          {/* Carpark Markers */}
+
+          {filtered.map((cp) => (
+            
+            <Marker key={cp.car_park_no} position={[cp.latitude, cp.longitude]} icon={getMarkerIcon(cp.lots_available, cp.total_lots)}>
+              <Popup>
+                <b><u>{cp.car_park_no}</u></b><br />
+                <b>Address:</b> {cp.address}<br />
+                <b>Type:</b> {cp.car_park_type}<br />
+                <b>System:</b> {cp.type_of_parking_system}<br />
+                {/* Free Parking: {cp.free_parking}<br />
+                Night Parking: {cp.night_parking}<br /> */}
+                <b>Available Lots:</b> {cp.lots_available}
+                <br />
+                <button
+                  onClick={() => {
+    localStorage.setItem("selectedCarpark", JSON.stringify(cp));
+    navigate("/details"); // or use React Router navigate('/details')
+  }}
+  className= "details-button"
+                >
+                  Details
+                </button>
+              </Popup>
+            </Marker>
+          ))}
+        </MapContainer>
+      </div>
+      {/* 🔎 Search results list */}
+      <p>Last updated: {lastUpdated}</p>
+      <ul
+        id="search-results"
+        className="search-results-list"
+      >
+        {filtered.map((cp) => (
+          <li
+            key={cp.car_park_no}
+            onClick={() => selectCarpark(cp.car_park_no)}
+            className="p-2 border-b hover:bg-blue-50 cursor-pointer"
+          >
+            Carpark: <b>{cp.car_park_no}</b> | Available: {cp.lots_available} | Total Lots: {cp.total_lots}
+          </li>
+        ))}
+      </ul>
+
+      
+    </div>
+  );
+}

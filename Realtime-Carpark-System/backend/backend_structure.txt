@@ -1,0 +1,12 @@
+backend/
+├── src/
+│   ├── controllers/          # 控制层
+│   ├── models/              # 数据模型
+│   ├── services/            # 业务逻辑
+│   ├── middleware/          # 中间件
+│   ├── config/              # 配置文件
+│   ├── routes/              # 路由定义
+│   └── utils/               # 工具函数
+├── tests/                   # 测试文件
+├── package.json
+└── README.md

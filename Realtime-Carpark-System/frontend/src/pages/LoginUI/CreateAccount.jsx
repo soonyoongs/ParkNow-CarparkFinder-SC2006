@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export const CreateAcc = () => {
@@ -31,7 +31,7 @@ export const CreateAcc = () => {
         setMessage("✅ Account created successfully!");
         setTimeout(() => navigate("/auth/login"), 1500);
       } else {
-        setMessage(`⚠️ ${data.message || "Registration failed"}`);
+        setMessage(`⚠️ ${data.error || "Registration failed"}`);
       }
     } catch (error) {
       console.error("Error creating account:", error);

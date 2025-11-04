@@ -67,6 +67,22 @@ form{
   color: #333;
     }
 
+.logout-button {
+  position: absolute;
+  float: right;
+  top: 15px;
+  right: 20px;
+  background-color: #e53935;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+    }
+
+    .logout-button:hover {
+      background-color: #c62828;
+    }
     
 .map-container {
   height: 500px; /* or 100vh if you want it full-screen */
@@ -85,6 +101,7 @@ form{
   align-items: center;
   justify-content: center; /* center the search bar horizontally */
   margin: 10px 0;
+  padding-top: 20px;
   width: 10%;
 }
 

@@ -1,11 +1,18 @@
-import React, { useState } from "react";
-import {useNavigate} from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import {useNavigate, Navigate} from "react-router-dom";
 
 export const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
+  
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      navigate("/main", { replace: true });
+    }
+  }, [navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,16 +31,16 @@ export const Login = () => {
         localStorage.setItem("token", data.token); // save token
         
         // 👇 Redirect to Home page after 1 second
-        setTimeout(() => navigate("/main"), 1000);
+        setTimeout(() => navigate("/main", {replace: true}), 1000);
       } else {
         setMessage("❌ Invalid email or password");
       }
     } catch (error) {
       if (error.response && error.response.data) {
-        console.error("Server response data:", error.response.data);
+        console.error("Server response data:", error.ressponse.data);
       }
       setMessage("⚠️ Server error. Please try again.");
-    }
+    };
   };
 
   return (

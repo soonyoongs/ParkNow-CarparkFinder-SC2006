@@ -261,8 +261,24 @@ const query = (searchQuery || "").trim().toLowerCase();
       navigate("/track");
     }
   };
+
+    const handleLogout = async () => {
+  const confirmed = window.confirm("Confirm logout?");
+  if (!confirmed) return; // stay on the same page when user cancels
+  localStorage.removeItem("token");
+  navigate("/login", { replace: true });
+};
+  
   return (
     <div className="homepage">
+    {/* logout button */}
+      <button
+        className="logout-button"
+        onClick={handleLogout}
+      >
+        Logout
+      </button>
+
       {/* 🔍 Search bar */}
       <div className="search-bar">
         <input
@@ -325,7 +341,7 @@ const query = (searchQuery || "").trim().toLowerCase();
                 <button
                   onClick={() => {
     localStorage.setItem("selectedCarpark", JSON.stringify(cp));
-    navigate("/details"); // or use React Router navigate('/details')
+    navigate("/details");
   }}
   className= "details-button"
                 >

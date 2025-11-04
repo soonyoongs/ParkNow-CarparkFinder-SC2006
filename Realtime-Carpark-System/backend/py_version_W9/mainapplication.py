@@ -68,6 +68,9 @@ def createacc():
         response = app.make_default_options_response()
         return response
     data = request.get_json()
+    existing_user = backend.db.get_user(data['email'])
+    if existing_user:
+        return jsonify({"error": "Email already registered"}), 400
     result = backend.register_user(
         name=data['name'],
         email=data['email'],

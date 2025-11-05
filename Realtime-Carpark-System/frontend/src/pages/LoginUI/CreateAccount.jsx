@@ -10,11 +10,27 @@ export const CreateAcc = () => {
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
 
+  // Singapore vehicle number regex: S + 1–2 letters + up to 4 digits + 1 letter
+  const sgPlateRegex = /^S[A-Z]{1,2}\d{1,4}[A-Z]$/i;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Check password match
     if (password !== confirmPassword) {
       setMessage("❌ Passwords do not match");
+      return;
+    }
+
+    // Validate vehicle number
+    if (!sgPlateRegex.test(vehicleNumber)) {
+      setMessage("❌ Invalid Singapore vehicle number format (e.g., SBA1234A)");
+      return;
+    }
+
+    // Validate password length
+    if (password.length < 8) {
+      setMessage("❌ Password must be at least 8 characters long");
       return;
     }
 
@@ -56,8 +72,8 @@ export const CreateAcc = () => {
         <input
           type="text"
           value={vehicleNumber}
-          onChange={(e) => setVehicleNumber(e.target.value)}
-          placeholder="Enter your vehicle number"
+          onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+          placeholder="e.g. SBA1234A"
           required
         />
 
@@ -75,7 +91,7 @@ export const CreateAcc = () => {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter your password"
+          placeholder="At least 8 characters"
           required
         />
 

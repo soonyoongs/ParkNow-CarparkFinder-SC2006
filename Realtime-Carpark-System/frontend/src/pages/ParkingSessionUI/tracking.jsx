@@ -121,10 +121,18 @@ export default function TrackParking() {
   console.log("Start Location:", startLocation);
   let locLabel = "No location recorded";
   if (startLocation) {
-    const cpno = startLocation.car_park_no ?? startLocation.carpark_number;
-    locLabel =
-      startLocation.carpark_id ??
-      (cpno ? String(cpno) : startLocation.development ?? startLocation.name ?? startLocation.address ?? "Saved location");
+    const cpno =  startLocation.car_park_no;
+    const addr = startLocation.address;
+    const parts = [];
+  if (cpno) parts.push(String(cpno));
+  if (addr) parts.push(String(addr));
+  
+  if (parts.length > 0) {
+    locLabel = parts.join(" -- ");
+  } 
+  else {
+    locLabel = "Saved location";
+  }
   }
   return (
     <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow text-center">

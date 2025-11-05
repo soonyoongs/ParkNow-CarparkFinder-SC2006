@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTracking } from "../ParkingSessionUI/tracking";
 
@@ -6,11 +6,10 @@ export default function CarparkDetail() {
   const { startTracking, isTracking, startLocation } = useTracking();
   const [carpark, setCarpark] = useState(null);
   const navigate = useNavigate();
+
   useEffect(() => {
     const cp = JSON.parse(localStorage.getItem("selectedCarpark"));
-    if (cp) {
-      setCarpark(cp);
-    }
+    if (cp) setCarpark(cp);
   }, []);
 
   // ==== SAVE LOCATION ====
@@ -18,43 +17,75 @@ export default function CarparkDetail() {
     const allSaved = JSON.parse(localStorage.getItem("allSavedLocations") || "[]");
     const alreadySaved = allSaved.some((item) => item.car_park_no === cp.car_park_no);
 
-    // detect a previous session that started at this carpark (even if stopped)
-    const prevSessionHere =
-      startLocation &&
-      (startLocation.car_park_no === cp.car_park_no ||
-        startLocation.carpark_number === cp.car_park_no ||
-        startLocation.carpark_id === cp.car_park_no);
-    
-    // check last stopped session persisted in sessionStorage
-    let lastStopped = null;
-    try {
-      lastStopped = JSON.parse(sessionStorage.getItem("tracking_lastStopped") || "null");
-    } catch {}
-    const prevStoppedHere =
-      lastStopped &&
-      (lastStopped.car_park_no === cp.car_park_no ||
-        lastStopped.carpark_number === cp.car_park_no ||
-        lastStopped.carpark_id === cp.car_park_no);
+    const activeSession = JSON.parse(sessionStorage.getItem("tracking_activeSession") || "null");
+    const lastStopped = JSON.parse(sessionStorage.getItem("tracking_lastStopped") || "null");
 
-    // if new location (not saved and no previous session), create and start immediately
-    if (!alreadySaved && !prevSessionHere) {
-      allSaved.push(cp);
+    // CASE 1: No prior sessions -> start immediately
+    if (!activeSession && !lastStopped) {
+      if (!alreadySaved) allSaved.push(cp);
       localStorage.setItem("allSavedLocations", JSON.stringify(allSaved));
-      alert("Starting parking session at this location...");
+
+      sessionStorage.setItem(
+        "tracking_active_session",
+        JSON.stringify({ car_park_no: cp.car_park_no, startTime: new Date().toISOString() })
+      );
+      sessionStorage.setItem(
+        "tracking_activeSession",
+        JSON.stringify({ car_park_no: cp.car_park_no, startTime: new Date().toISOString() })
+      );
+
+      alert("🚗 Starting your parking session!");
       startTracking(cp);
       navigate("/track");
       return;
     }
 
-    // otherwise ask user before starting a new session (covers saved and previously-stopped sessions)
-    const startNew = window.confirm(
-      "You have started tracking at this location before. Start a new parking session at this location?"
-    );
-    if (startNew) {
-      alert("Starting new parking session at this location...");
-      startTracking(cp);
+    // If there's an active session at same carpark -> redirect to tracking
+    if (activeSession && activeSession.car_park_no === cp.car_park_no) {
+      alert("You already have an active parking session at this location. Redirecting to tracking page...");
       navigate("/track");
+      return;
     }
+
+    // If there's active session at another carpark -> confirm ending it
+    if (activeSession && activeSession.car_park_no !== cp.car_park_no) {
+      const msg = [
+        `⚠️ Active parking session detected at ${activeSession.car_park_no || activeSession.address || "another location"}.`,
+        `Do you want to end that session and start a new one at ${cp.car_park_no || cp.address || "this location"}?`,
+      ].join("\n\n");
+
+      const confirmNew = window.confirm(msg);
+      if (!confirmNew) return; // user cancelled
+
+      // move active -> lastStopped and clear active
+      sessionStorage.setItem("tracking_lastStopped", JSON.stringify(activeSession));
+      sessionStorage.removeItem("tracking_activeSession");
+    }
+
+    // If there is a previously stopped session at this carpark -> confirm before starting
+    if (lastStopped && lastStopped.car_park_no === cp.car_park_no) {
+      const confirmRestart = window.confirm(
+        "You had a previous (stopped) parking session at this location. Start a new session here?"
+      );
+      if (!confirmRestart) return;
+      // clear lastStopped if user chooses to start new
+      sessionStorage.removeItem("tracking_lastStopped");
+    }
+
+    // Start new session (covers cases after confirmations)
+    if (!alreadySaved) {
+      allSaved.push(cp);
+      localStorage.setItem("allSavedLocations", JSON.stringify(allSaved));
+    }
+
+    sessionStorage.setItem(
+      "tracking_activeSession",
+      JSON.stringify({ car_park_no: cp.car_park_no, startTime: new Date().toISOString() })
+    );
+
+    alert("🚗 Starting new parking session at this location...");
+    startTracking(cp);
+    navigate("/track");
   };
 
   const handleNavigate = (cp) => {
@@ -70,9 +101,7 @@ export default function CarparkDetail() {
 
   return (
     <div className="max-w-md mx-auto mt-8 p-4 bg-white shadow rounded-lg">
-      <h2 className="text-xl font-semibold mb-4 text-center">
-        Carpark Details
-      </h2>
+      <h2 className="text-xl font-semibold mb-4 text-center">Carpark Details</h2>
 
       <div id="carpark-info" className="carpark-detail">
         <p>
@@ -96,26 +125,24 @@ export default function CarparkDetail() {
         <p>
           <strong>Available Lots:</strong> {carpark.lots_available} / {carpark.total_lots}
         </p>
-         {carpark.lot_breakdown && Object.entries(carpark.lot_breakdown).map(([type, data]) => {
-           const lotNames = {
-             C: "Car",
-             H: "Heavy Vehicle",
-             Y: "Motorcycle",
-             S: "Motorcycle with side car"
-           };
+        {carpark.lot_breakdown &&
+          Object.entries(carpark.lot_breakdown).map(([type, data]) => {
+            const lotNames = {
+              C: "Car",
+              H: "Heavy Vehicle",
+              Y: "Motorcycle",
+              S: "Motorcycle with side car",
+            };
 
-           // if type is not in lotNames, do not render anything
-           if (!(type in lotNames)) return null;
-           if (data.total === 0) return null;
-           const label = lotNames[type];
-           return (
-             <div key={type}>
-               {label}: {data.available} / {data.total}
-             </div>
-           );
-         })}
-      
-        
+            if (!(type in lotNames)) return null;
+            if (data.total === 0) return null;
+            const label = lotNames[type];
+            return (
+              <div key={type}>
+                {label}: {data.available} / {data.total}
+              </div>
+            );
+          })}
       </div>
 
       <div className="mt-6 flex flex-col gap-2">
@@ -134,13 +161,10 @@ export default function CarparkDetail() {
           Navigate
         </button>
 
-        <button
-          onClick={() => navigate("/main")}
-        >
-          Back
-        </button>
+        <button onClick={() => navigate("/main")}>Back</button>
       </div>
     </div>
   );
 }
+
 

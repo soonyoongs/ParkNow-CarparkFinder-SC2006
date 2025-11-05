@@ -127,6 +127,11 @@ class CarparkDatabase:
     def get_parking_session(self, session_id: str) -> Optional[ParkingSession]:
         return self.parking_sessions.get(session_id)
     
+    def get_active_session(self, user_id):
+        cursor = self.conn.cursor()
+        cursor.execute("SELECT * FROM parking_sessions WHERE user_id = ? AND end_time IS NULL", (user_id,))
+        return cursor.fetchone()
+
     def update_parking_session(self, session: ParkingSession) -> bool:
         if session.session_id in self.parking_sessions:
             self.parking_sessions[session.session_id] = session
@@ -150,32 +155,32 @@ class CarparkDatabase:
         return [carpark for carpark in self.carpark_list 
                 if keyword in carpark.name.lower() or keyword in carpark.location.lower()]
     
-    def filter_carparks(self, filter_criteria: Dict) -> List[Carpark]:
-        filtered = self.carpark_list
+    # def filter_carparks(self, filter_criteria: Dict) -> List[Carpark]:
+    #     filtered = self.carpark_list
         
-        # 按可用车位过滤
-        if 'min_available_lots' in filter_criteria:
-            filtered = [c for c in filtered if c.get_available_lots() >= filter_criteria['min_available_lots']]
+    #     # 按可用车位过滤
+    #     if 'min_available_lots' in filter_criteria:
+    #         filtered = [c for c in filtered if c.get_available_lots() >= filter_criteria['min_available_lots']]
         
-        # 按价格过滤 --> type of carpark
-        if 'max_hourly_rate' in filter_criteria:
-            # This logic is now complex, as rates vary.
-            # For simplicity, we'll filter by user_defined_rate if it exists, or a default.
-            # This part may need more refinement based on desired filter behavior.
-            max_rate = filter_criteria['max_hourly_rate']
-            temp_filtered = []
-            for c in filtered:
-                if c.user_defined_rate is not None:
-                    if c.user_defined_rate <= max_rate:
-                        temp_filtered.append(c)
-                else:
-                    # Default heuristic: check against peak rate ($0.60/30min = $1.20/hr)
-                    if 1.20 <= max_rate: # Assuming peak rate is the one to check
-                        temp_filtered.append(c)
-            filtered = temp_filtered
+    #     # 按价格过滤 --> type of carpark
+    #     if 'max_hourly_rate' in filter_criteria:
+    #         # This logic is now complex, as rates vary.
+    #         # For simplicity, we'll filter by user_defined_rate if it exists, or a default.
+    #         # This part may need more refinement based on desired filter behavior.
+    #         max_rate = filter_criteria['max_hourly_rate']
+    #         temp_filtered = []
+    #         for c in filtered:
+    #             if c.user_defined_rate is not None:
+    #                 if c.user_defined_rate <= max_rate:
+    #                     temp_filtered.append(c)
+    #             else:
+    #                 # Default heuristic: check against peak rate ($0.60/30min = $1.20/hr)
+    #                 if 1.20 <= max_rate: # Assuming peak rate is the one to check
+    #                     temp_filtered.append(c)
+    #         filtered = temp_filtered
             
-        # 按营业时间过滤
-        if 'operating_hours' in filter_criteria:
-            filtered = [c for c in filtered if c.operating_hours == filter_criteria['operating_hours']]
+    #     # 按营业时间过滤
+    #     if 'operating_hours' in filter_criteria:
+    #         filtered = [c for c in filtered if c.operating_hours == filter_criteria['operating_hours']]
             
-        return filtered
+    #     return filtered

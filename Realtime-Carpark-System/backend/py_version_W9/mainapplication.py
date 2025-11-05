@@ -37,6 +37,7 @@ class ParkingAppBackend:
     def start_parking_session(self, user_id: str, carpark_id: str, level: str, lot: str) -> Dict:
         """Starts a parking session."""
         session = self.timer_control.start_parking(user_id, carpark_id, level, lot)
+        self.db.add_parking_session(session)
         if session:
             return {"success": True, "session_id": session.session_id}
         else:
@@ -142,14 +143,29 @@ def get_carparks():
 @app.route('/api/start', methods=['POST'])
 def start_parking():
     data = request.get_json()
-    result = backend.start_parking_session(
+    user_id = data.get("user_id")
+    carpark_id = data.get("carpark_id")
+
+    try:
+        # 1️⃣ Check if user has active session
+        active = backend.db.get_active_session(user_id)
+        if active:
+            return jsonify({
+                "has_active": True,
+                "message": "You already have an active parking session."
+            }), 200
+        
+
+        result = backend.start_parking_session(
         user_id=data['user_id'],
         level=data['level'],
         lot=data['lot'],
         carpark_id=data['carpark_id'], # MODIFIED: Added carpark_id
+        )
+        return jsonify(result)
 
-    )
-    return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route('/status/<session_id>', methods=['GET'])
 def parking_status(session_id):

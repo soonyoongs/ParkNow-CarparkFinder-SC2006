@@ -4,7 +4,7 @@ import requests
 from flask_cors import CORS
 from boundaryClass import AuthenticationInterface, UserInterface
 from controlClass import AuthenticationControl, ParkingLocationControl, ParkingTimerControl, CarparkDataControl
-from systemobjects import ParkingFee
+from systemobjects import ParkingFee, ParkingSession
 from persistent_data import CarparkDatabase
 from datetime import datetime
 
@@ -14,7 +14,7 @@ class ParkingAppBackend:
         self.auth_interface = AuthenticationInterface()
         self.user_interface = UserInterface()
         self.auth_control = AuthenticationControl()
-        self.location_control = ParkingLocationControl()
+        # self.location_control = ParkingLocationControl()
         self.timer_control = ParkingTimerControl()
         self.data_control = CarparkDataControl()
     
@@ -24,33 +24,33 @@ class ParkingAppBackend:
     def login(self, email: str, password: str) -> Dict:
         return self.auth_interface.login_screen(email, password)
     
-    def discover_nearby_carparks(self, filters: Dict = None) -> Dict:
-        user_location = self.user_interface.gps_interface.get_location()
-        nearby_carparks = self.user_interface.discovery_control.fetch_nearby_carparks(user_location)
+    # def discover_nearby_carparks(self, filters: Dict = None) -> Dict:
+    #     user_location = self.user_interface.gps_interface.get_location()
+    #     nearby_carparks = self.user_interface.discovery_control.fetch_nearby_carparks(user_location)
         
-        if filters:
-            nearby_carparks = self.user_interface.discovery_control.apply_filters(nearby_carparks, filters)
+    #     if filters:
+    #         nearby_carparks = self.user_interface.discovery_control.apply_filters(nearby_carparks, filters)
         
-        map_data = self.user_interface.render_map(nearby_carparks)
-        return map_data
+    #     map_data = self.user_interface.render_map(nearby_carparks)
+    #     return map_data
     
-    def start_parking_session(self, user_id: str, carpark_id: str, level: str, lot: str) -> Dict:
-        """Starts a parking session."""
-        session = self.timer_control.start_parking(user_id, carpark_id, level, lot)
-        self.db.add_parking_session(session)
-        if session:
-            return {"success": True, "session_id": session.session_id}
-        else:
-            return {"success": False, "message": "Failed to start session"}
+    # def start_parking_session(self, user_id: str, carpark_id: str, level: str, lot: str) -> Dict:
+    #     """Starts a parking session."""
+    #     session = self.timer_control.start_parking(user_id, carpark_id, level, lot)
+    #     self.db.add_parking_session(session)
+    #     if session:
+    #         return {"success": True, "session_id": session.session_id}
+    #     else:
+    #         return {"success": False, "message": "Failed to start session"}
     
-    def get_parking_status(self, session_id: str) -> Dict:
-        """Gets the current status and fee for a session."""
-        return self.timer_control.update_duration_fee(session_id)
+    # def get_parking_status(self, session_id: str) -> Dict:
+    #     """Gets the current status and fee for a session."""
+    #     return self.timer_control.update_duration_fee(session_id)
     
-    ##now much simpler, cuz handled in controlClass alr
-    def end_parking_session(self, session_id: str) -> Dict:
-        """Ends a parking session and returns the final details."""
-        return self.timer_control.stop_parking(session_id)
+    # ##now much simpler, cuz handled in controlClass alr
+    # def end_parking_session(self, session_id: str) -> Dict:
+    #     """Ends a parking session and returns the final details."""
+    #     return self.timer_control.stop_parking(session_id)
     
     def submit_rate_feedback(self, carpark_id: str, rate: float) -> Dict:
         """Submits user feedback for a carpark's hourly rate."""
@@ -140,48 +140,81 @@ def get_carparks():
 #     result = backend.discover_nearby_carparks(filters)
 #     return jsonify(result)
 
-@app.route('/api/start', methods=['POST'])
-def start_parking():
-    data = request.get_json()
-    user_id = data.get("user_id")
-    carpark_id = data.get("carpark_id")
-
-    try:
-        # 1️⃣ Check if user has active session
-        active = backend.db.get_active_session(user_id)
-        if active:
-            return jsonify({
-                "has_active": True,
-                "message": "You already have an active parking session."
-            }), 200
+# @app.route('/api/start', methods=['POST'])
+# def start_parking():
+#     data = request.get_json()
+#     user_id = data.get("user_id")
+#     session_id = data.get("session_id")
+#     parking_rate = ParkingFee()
+#     try:
+#         # 1️⃣ Check if user has active session
+#         active = backend.db.get_active_session(user_id)
+#         if active:
+#             return jsonify({
+#                 "has_active": True,
+#                 "message": "You already have an active parking session."
+#             }), 200
         
 
-        result = backend.start_parking_session(
-        user_id=data['user_id'],
-        level=data['level'],
-        lot=data['lot'],
-        carpark_id=data['carpark_id'], # MODIFIED: Added carpark_id
-        )
-        return jsonify(result)
+#         result = backend.start_parking_session(
+#         user_id=data['user_id'],
+#         level=data['level'],
+#         lot=data['lot'],
+#         carpark_id=data['carpark_id'], # MODIFIED: Added carpark_id
+#         )
+#         return jsonify(result)
 
+#     except Exception as e:
+#         return jsonify({"error": str(e)}), 500
+
+@app.route("/api/calculate_fee", methods=["POST", "OPTIONS"])
+def calculate_fee_route():
+    if request.method == 'OPTIONS':
+        # preflight request — return 200/204 with headers (after_request adds headers)
+        return ('', 204)
+    try:
+        data = request.get_json()
+        carpark_id = data.get("carpark_id")
+        start_time_str = data.get("start_time")
+        weekday = data.get("weekday")
+        print("Incoming data:", data)
+
+        try:
+            start_time = datetime.fromisoformat(start_time_str.replace("Z", "+00:00")).replace(tzinfo=None)
+        except Exception as e:
+            print("❌ Datetime parse error:", e)
+            return jsonify({"success": False, "error": f"Invalid datetime: {str(e)}"}), 400
+
+        print("✅ Parsed datetime:", start_time)
+    # try:
+    #     start_time = datetime.fromisoformat(start_time_str.replace("Z", "+00:00"))
+
+
+        session = ParkingSession(carpark_id, start_time, weekday)
+        fee = session.get_parking_fee()  # pass weekday if needed in your logic
+        return jsonify({"success": True, "fee": fee})
+    
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 400
 
-@app.route('/status/<session_id>', methods=['GET'])
-def parking_status(session_id):
-    result = backend.get_parking_status(session_id)
-    return jsonify(result)
+    
 
-@app.route('/end/<session_id>', methods=['POST'])
-def end_parking(session_id):
-    result = backend.end_parking_session(session_id)
-    return jsonify(result)
 
-@app.route('/navigate', methods=['GET'])
-def navigate():
-    carpark_name = request.args.get('carpark_name')
-    result = backend.get_navigation_to_carpark(carpark_name)
-    return jsonify(result)
+# @app.route('/status/<session_id>', methods=['GET'])
+# def parking_status(session_id):
+#     result = backend.get_parking_status(session_id)
+#     return jsonify(result)
+
+# @app.route('/end/<session_id>', methods=['POST'])
+# def end_parking(session_id):
+#     result = backend.end_parking_session(session_id)
+#     return jsonify(result)
+
+# @app.route('/navigate', methods=['GET'])
+# def navigate():
+#     carpark_name = request.args.get('carpark_name')
+#     result = backend.get_navigation_to_carpark(carpark_name)
+#     return jsonify(result)
 
 ## updated user feedback
 @app.route('/api/feedback/rate', methods=['POST'])

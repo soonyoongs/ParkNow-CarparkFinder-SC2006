@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 
+
 const TrackingContext = createContext(null);
 
 // Provider to keep the timer running across routes
@@ -17,6 +18,7 @@ export function TrackingProvider({ children }) {
     }
   });
 
+
   useEffect(() => {
     let interval = null;
     if (isTracking) {
@@ -32,7 +34,10 @@ export function TrackingProvider({ children }) {
   }, [isTracking, sessionStart]);
 
   const startTracking = (location = null) => {
-    const start = Date.now();
+    const start = new Date()
+    console.log("Start time (ms):", start);
+    const weekday = start.getDay(); // 0 (Sun) to 6 (Sat)
+    console.log("Starting tracking at:", new Date(start).toISOString());
     setSessionStart(start);
     setElapsedSeconds(0);
     setIsTracking(true);
@@ -42,6 +47,22 @@ export function TrackingProvider({ children }) {
         sessionStorage.removeItem("tracking_lastStopped"); // clear previous stopped marker
       } catch {}
     }
+    
+    //send info to backend to calculate initial fee
+    fetch("http://localhost:5000/api/calculate_fee", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      carpark_id: location?.carpark_id || location?.car_park_no,
+      start_time: start.toISOString(),
+      weekday: weekday
+    })
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      console.log("Initial fee calculation from backend:", data.fee);
+    })
+    .catch((err) => console.error("Failed to calculate fee:", err));
   };
 
   const stopTracking = () => {
@@ -50,6 +71,7 @@ export function TrackingProvider({ children }) {
     try {
       if (startLocation) {
         sessionStorage.setItem("tracking_lastStopped", JSON.stringify(startLocation));
+        sessionStorage.removeItem("tracking_activeSession");
       } else {
         // if no startLocation in state, ensure any in sessionStorage remains
       }

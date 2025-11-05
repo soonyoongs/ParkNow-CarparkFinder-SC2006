@@ -59,40 +59,41 @@ class ParkingStatus(Enum):
     COMPLETED = "completed"
 
 class ParkingSession:
-    def __init__(self, user_id: str, carpark_id: str, level: str, lot_number: str):
+    def __init__(self, carpark_id: str, start_time, weekday):
         self.session_id = str(uuid.uuid4())
-        self.user_id = user_id
         self.carpark_id = carpark_id
-        self.start_time = datetime.now()
+        self.start_time = start_time
+        self.weekday = weekday;
         self.end_time: Optional[datetime] = None
-        self.status = ParkingStatus.ACTIVE
-        self.level = level
-        self.lot_number = lot_number
+        # self.status = ParkingStatus.ACTIVE
+        self.parking_fee = ParkingFee(self)
     
     def calculate_parking_duration(self) -> int:
         end_time = self.end_time or datetime.now()
         duration = end_time - self.start_time
-        return int(duration.total_seconds() // 60)  # 返回分钟数
+        return int(duration.total_seconds()//60) 
     
-    def end_parking_session(self) -> bool:
-        self.end_time = datetime.now()
-        self.status = ParkingStatus.COMPLETED
-        return True
+    def get_parking_fee(self):
+        return self.parking_fee.calculate_fee()
+    
+    # def end_parking_session(self) -> bool:
+    #     self.end_time = datetime.now()
+    #     self.status = ParkingStatus.COMPLETED
+    #     return True
 
 class ParkingFee:
-    def __init__(self, session_id: str):
-        self.session_id = session_id
+    def __init__(self, session):
+        self.session = session
         self.total_fee = 0.0
     
     def calculate_fee(self) -> float:
         from persistent_data import CarparkDatabase
-        db = CarparkDatabase.get_instance()
-        
-        session = db.get_parking_session(self.session_id)
+        session = self.session
         if not session:
             return 0.0
         
-        carpark = db.get_carpark_by_id(session.carpark_id)
+        db = CarparkDatabase.get_instance()
+        carpark = db.get_carpark_by_id(session.carpark_id) if session.carpark_id else None
         if not carpark:
             # Fallback or error
             return 0.0 
@@ -145,17 +146,17 @@ class ParkingFee:
             self.total_fee = 1.50
             return self.total_fee
     
-    def generate_receipt(self) -> Dict:
-        from persistent_data import CarparkDatabase
-        session = CarparkDatabase.get_instance().get_parking_session(self.session_id)
-        if not session:
-            return {}
+    # def generate_receipt(self) -> Dict:
+    #     from persistent_data import CarparkDatabase
+    #     session = CarparkDatabase.get_instance().get_parking_session(self.session_id)
+    #     if not session:
+    #         return {}
             
-        return {
-            "session_id": self.session_id,
-            "start_time": session.start_time,
-            "end_time": session.end_time,
-            "duration_minutes": session.calculate_parking_duration(),
-            "total_fee": self.total_fee,
-            "carpark_id": session.carpark_id
-        }
+    #     return {
+    #         "session_id": self.session_id,
+    #         "start_time": session.start_time,
+    #         "end_time": session.end_time,
+    #         "duration_minutes": session.calculate_parking_duration(),
+    #         "total_fee": self.total_fee,
+    #         "carpark_id": session.carpark_id
+    #     }

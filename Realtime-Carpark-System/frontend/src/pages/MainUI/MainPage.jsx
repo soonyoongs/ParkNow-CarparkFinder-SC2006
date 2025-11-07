@@ -13,6 +13,7 @@ import "leaflet/dist/leaflet.css";
 import red from "../../img/red.png";
 import yellow from "../../img/yellow.png";
 import green from "../../img/green.png";
+import userMarker from "../../img/pin-map.png";
 
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -83,11 +84,39 @@ export default function CarparkMap() {
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [userLocation, setUserLocation] = useState(null);
+  const [locationError, setLocationError] = useState(null);
 
   const { isTracking, startTracking } = useTracking();
   const navigate = useNavigate();
 
-  // 🗂️ Fetch carpark info + availability
+  {/* Get user live location */}
+  useEffect(() => {
+  if (!("geolocation" in navigator)) {
+    setLocationError("Geolocation not supported by your browser.");
+    return;
+  }
+
+  // Start watching live location
+  const watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      setUserLocation({ latitude, longitude, accuracy });
+    },
+    (err) => setLocationError(err.message),
+    {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 10000,
+    }
+  );
+
+  // Cleanup on unmount
+  return () => navigator.geolocation.clearWatch(watchId);
+}, []);
+
+
+  {/*🗂️ Fetch carpark info + availability*/} 
   useEffect(() => {
     async function fetchCarparks() {
       try {
@@ -104,15 +133,6 @@ export default function CarparkMap() {
         // 3️⃣ Merge Data
         const merged = data.info
           .map((cp) => {
-        //      const avail = availability.find(
-        //       (a) => a.carpark_number === cp.car_park_no
-        //     );
-
-        // const lots_available = avail
-        //   ?.carpark_info?.[0]?.lots_available ?? "N/A";
-        
-        //   const total_lots = avail
-        //   ?.carpark_info?.[0]?.total_lots ?? "N/A";
         const availGroup = availability.filter(
   (a) => a.carpark_number === cp.car_park_no
 );
@@ -143,8 +163,7 @@ if (availGroup.length > 0) {
 
 const lots_available = totalAvailable || "N/A";
 const total_lots = totalLots || "N/A";
-       // ✅ now a string/number, not an object
-       
+       // ✅ now a string/number, not an object  
       
             const coords = svy21ToWgs84(
               parseFloat(cp.x_coord),
@@ -189,8 +208,8 @@ const total_lots = totalLots || "N/A";
   else if (color === 'default') iconImg = L.Icon.Default.prototype.options.iconUrl;
   return new L.Icon({
     iconUrl: iconImg,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
+    iconSize: [23, 38],
+    iconAnchor: [11.3, 37.23],
     popupAnchor: [1, -34],
     shadowUrl: require("leaflet/dist/images/marker-shadow.png"),
     shadowSize: [41, 41],
@@ -350,6 +369,28 @@ const query = (searchQuery || "").trim().toLowerCase();
               </Popup>
             </Marker>
           ))}
+
+          {/* 🧍‍♂️ User’s live location marker */}
+    {userLocation && (
+      <Marker
+      position={[userLocation.latitude, userLocation.longitude]}
+      icon={
+        new L.Icon({
+          iconUrl: userMarker,
+          iconSize: [40, 40],
+          iconAnchor: [19.84, 39.21],
+          popupAnchor: [1, -42],
+          shadowUrl: require("leaflet/dist/images/marker-shadow.png"),
+          shadowSize: [41, 41],
+        })
+      }
+    >
+      <Popup>
+      📍 You are here <br />
+        Accuracy: ±{Math.round(userLocation.accuracy)}m
+      </Popup>
+    </Marker>
+  )}
         </MapContainer>
       </div>
       {/* 🔎 Search results list */}

@@ -1,4 +1,3 @@
-import json
 import threading
 from datetime import datetime
 from typing import List, Dict, Optional
@@ -47,7 +46,7 @@ class CarparkDatabase:
         self.parking_sessions: Dict[str, ParkingSession] = {}
         self.last_updated = datetime.now()
         
-        # 初始化示例数据
+        # intialize sample data
         self._initialize_sample_data()
     
     @classmethod
@@ -59,7 +58,7 @@ class CarparkDatabase:
         return cls._instance
     
     def _initialize_sample_data(self):
-        # 创建示例停车场
+        # create sample carparks (for initial testing)
         carpark1 = Carpark(
             carpark_id="CP1",
             name="Central Parking",
@@ -155,32 +154,4 @@ class CarparkDatabase:
         return [carpark for carpark in self.carpark_list 
                 if keyword in carpark.name.lower() or keyword in carpark.location.lower()]
     
-    # def filter_carparks(self, filter_criteria: Dict) -> List[Carpark]:
-    #     filtered = self.carpark_list
-        
-    #     # 按可用车位过滤
-    #     if 'min_available_lots' in filter_criteria:
-    #         filtered = [c for c in filtered if c.get_available_lots() >= filter_criteria['min_available_lots']]
-        
-    #     # 按价格过滤 --> type of carpark
-    #     if 'max_hourly_rate' in filter_criteria:
-    #         # This logic is now complex, as rates vary.
-    #         # For simplicity, we'll filter by user_defined_rate if it exists, or a default.
-    #         # This part may need more refinement based on desired filter behavior.
-    #         max_rate = filter_criteria['max_hourly_rate']
-    #         temp_filtered = []
-    #         for c in filtered:
-    #             if c.user_defined_rate is not None:
-    #                 if c.user_defined_rate <= max_rate:
-    #                     temp_filtered.append(c)
-    #             else:
-    #                 # Default heuristic: check against peak rate ($0.60/30min = $1.20/hr)
-    #                 if 1.20 <= max_rate: # Assuming peak rate is the one to check
-    #                     temp_filtered.append(c)
-    #         filtered = temp_filtered
-            
-    #     # 按营业时间过滤
-    #     if 'operating_hours' in filter_criteria:
-    #         filtered = [c for c in filtered if c.operating_hours == filter_criteria['operating_hours']]
-            
-    #     return filtered
+    

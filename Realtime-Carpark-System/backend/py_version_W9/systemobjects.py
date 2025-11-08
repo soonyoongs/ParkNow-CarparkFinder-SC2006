@@ -1,5 +1,5 @@
 from datetime import datetime, time
-from typing import List, Dict, Optional
+from typing import List, Optional
 from enum import Enum
 import hashlib
 import uuid
@@ -47,7 +47,6 @@ class Carpark:
         self.user_defined_rate = user_defined_rate
     
     def get_available_lots(self) -> int:
-        # 模拟可用车位数
         return self.lots_available
     
     def update_available_lots(self, count: int) -> None:
@@ -63,9 +62,9 @@ class ParkingSession:
         self.session_id = str(uuid.uuid4())
         self.carpark_id = carpark_id
         self.start_time = start_time
-        self.weekday = weekday;
+        self.weekday = weekday
         self.end_time: Optional[datetime] = None
-        # self.status = ParkingStatus.ACTIVE
+        self.status = ParkingStatus.ACTIVE
         self.parking_fee = ParkingFee(self)
     
     def calculate_parking_duration(self) -> int:
@@ -76,10 +75,10 @@ class ParkingSession:
     def get_parking_fee(self):
         return self.parking_fee.calculate_fee()
     
-    # def end_parking_session(self) -> bool:
-    #     self.end_time = datetime.now()
-    #     self.status = ParkingStatus.COMPLETED
-    #     return True
+    def end_parking_session(self) -> bool:
+        self.end_time = datetime.now()
+        self.status = ParkingStatus.COMPLETED
+        return True
 
 class ParkingFee:
     def __init__(self, session):
@@ -146,17 +145,4 @@ class ParkingFee:
             self.total_fee = 1.50
             return self.total_fee
     
-    # def generate_receipt(self) -> Dict:
-    #     from persistent_data import CarparkDatabase
-    #     session = CarparkDatabase.get_instance().get_parking_session(self.session_id)
-    #     if not session:
-    #         return {}
-            
-    #     return {
-    #         "session_id": self.session_id,
-    #         "start_time": session.start_time,
-    #         "end_time": session.end_time,
-    #         "duration_minutes": session.calculate_parking_duration(),
-    #         "total_fee": self.total_fee,
-    #         "carpark_id": session.carpark_id
-    #     }
+   

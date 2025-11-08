@@ -1,10 +1,9 @@
 from datetime import datetime
-import random
 import threading
 import time
-from typing import List, Dict, Optional
+from typing import Dict, Optional
 from persistent_data import CarparkDatabase
-from systemobjects import User, Carpark, ParkingSession, ParkingFee
+from systemobjects import User, ParkingSession, ParkingFee
 import requests
 
 class AuthenticationControl:
@@ -48,11 +47,10 @@ class AuthenticationControl:
 class CarparkDataControl:
     def __init__(self):
         self.db = CarparkDatabase.get_instance()
-        self.cache = {}
-        self.cache_timeout = 300  # 5分钟缓存
+        # self.cache = {}
+        # self.cache_timeout = 300 
     
     def refresh_availability(self) -> bool:
-        # 模拟从外部API获取最新数据
             try:
                 avail_url = "https://api.data.gov.sg/v1/transport/carpark-availability"
                 resp = requests.get(avail_url)
@@ -84,103 +82,50 @@ class CarparkDataControl:
         thread = threading.Thread(target=refresh_loop, daemon=True)
         thread.start()
     
-    def cache_data(self, key: str, data: any) -> None:
-        self.cache[key] = {
-            'data': data,
-            'timestamp': datetime.now()
-        }
+    # def cache_data(self, key: str, data: any) -> None:
+    #     self.cache[key] = {
+    #         'data': data,
+    #         'timestamp': datetime.now()
+    #     }
     
-    def get_cached_data(self, key: str) -> Optional[any]:
-        if key in self.cache:
-            cache_entry = self.cache[key]
-            if (datetime.now() - cache_entry['timestamp']).total_seconds() < self.cache_timeout:
-                return cache_entry['data']
-        return None
+    # def get_cached_data(self, key: str) -> Optional[any]:
+    #     if key in self.cache:
+    #         cache_entry = self.cache[key]
+    #         if (datetime.now() - cache_entry['timestamp']).total_seconds() < self.cache_timeout:
+    #             return cache_entry['data']
+    #     return None
     
     def handle_api_errors(self, error: Exception) -> bool:
         print(f"API Error: {error}")
-        # 在实际应用中，这里会有更复杂的错误处理逻辑
         return False
-
-class ParkingLocationControl:
-    def __init__(self):
-        self.db = CarparkDatabase.get_instance()
-    
-    def save_car_location(self, user_id: str, level_number: str, lot_number: str) -> Dict:
-        session = ParkingSession(level_number, lot_number)
-        
-        if self.db.add_parking_session(session):
-            return {
-                "success": True,
-                "message": "Car location saved successfully",
-                "session_id": session.session_id,
-                "location": f"Level {level_number}, Lot {lot_number}"
-            }
-        else:
-            return {
-                "success": False,
-                "message": "Failed to save car location"
-            }
-    
-    # def adjust_manual_location(self, session_id: str, new_level: str, new_lot: str) -> Dict:
-    #     session = self.db.get_parking_session(session_id)
-    #     if not session:
-    #         return {"success": False, "message": "Session not found"}
-        
-    #     session.level_number = new_level
-    #     session.lot_number = new_lot
-        
-    #     if self.db.update_parking_session(session):
-    #         return {
-    #             "success": True,
-    #             "message": "Location adjusted successfully",
-    #             "new_location": f"Level {new_level}, Lot {new_lot}"
-    #         }
-    #     else:
-    #         return {"success": False, "message": "Failed to adjust location"}
-    
-    # def send_confirmation(self, session_id: str) -> Dict:
-    #     session = self.db.get_parking_session(session_id)
-    #     if session:
-    #         return {
-    #             "success": True,
-    #             "message": "Location confirmed",
-    #             "session_id": session_id,
-    #             "location": f"Level {session.level_number}, Lot {session.lot_number}",
-    #             "start_time": session.start_time
-    #         }
-    #     else:
-    #         return {"success": False, "message": "Session not found"}
 
 class CarparkDiscoveryControl:
     def __init__(self):
         self.db = CarparkDatabase.get_instance()
         self.data_control = CarparkDataControl()
     
-    def fetch_nearby_carparks(self, user_location: Dict, radius_km: float = 5.0) -> List[Carpark]:
-        # 在实际应用中，这里会根据用户位置和半径过滤停车场
-        # 现在返回所有停车场作为示例
-        self.data_control.refresh_availability()
-        return self.db.get_carparks()
+    # def fetch_nearby_carparks(self, user_location: Dict, radius_km: float = 5.0) -> List[Carpark]:
+    #     self.data_control.refresh_availability()
+    #     return self.db.get_carparks()
     
-    def apply_filters(self, carparks: List[Carpark], filters: Dict) -> List[Carpark]:
-        return self.db.filter_carparks(filters)
+    # def apply_filters(self, carparks: List[Carpark], filters: Dict) -> List[Carpark]:
+    #     return self.db.filter_carparks(filters)
     
-    def mark_full_carparks(self, carparks: List[Carpark]) -> List[Dict]:
-        result = []
-        for carpark in carparks:
-            status = "FULL" if carpark.get_available_lots() == 0 else "AVAILABLE"
-            result.append({
-                "carpark": carpark,
-                "status": status,
-                "available_lots": carpark.get_available_lots()
-            })
-        return result
+    # def mark_full_carparks(self, carparks: List[Carpark]) -> List[Dict]:
+    #     result = []
+    #     for carpark in carparks:
+    #         status = "FULL" if carpark.get_available_lots() == 0 else "AVAILABLE"
+    #         result.append({
+    #             "carpark": carpark,
+    #             "status": status,
+    #             "available_lots": carpark.get_available_lots()
+    #         })
+    #     return result
 
-# class NavigationControl:
-#     def __init__(self):
-#         from boundaryClass import GPSInterface
-#         self.gps_interface = GPSInterface()
+class NavigationControl:
+    def __init__(self):
+        from boundaryClass import GPSInterface
+        self.gps_interface = GPSInterface()
     
     # def generate_directions(self, start_location: Dict, end_carpark: Carpark) -> Dict:
     #     # 模拟生成导航路线
@@ -284,18 +229,3 @@ class ParkingTimerControl:
             "current_fee": current_fee
         }
     
-    # def send_reminders(self, session_id: str, reminder_type: str = "duration") -> bool:
-    #     session = self.db.get_parking_session(session_id)
-    #     if not session:
-    #         return False
-        
-    #     duration = session.calculate_parking_duration()
-        
-    #     if reminder_type == "duration" and duration >= 60:
-    #         print(f"Reminder: You have been parked for {duration} minutes.")
-    #         return True
-    #     elif reminder_type == "completion" and duration >= 120: # 示例：停车2小时
-    #         print(f"Reminder: Parking session {session_id} ending soon.")
-    #         return True
-        
-    #     return False

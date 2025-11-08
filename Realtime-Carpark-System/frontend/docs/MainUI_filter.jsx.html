@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: MainUI/filter.jsx</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: MainUI/filter.jsx</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+/**
+ * FilterCarparks component allows users to filter carparks based on:
+ * - Minimum available lots
+ * - Lot type (Car, Heavy Vehicle, Motorcycle)
+ * 
+ * Displays filtered results and allows the user to clear the filter or navigate back.
+ *
+ * @component
+ * @example
+ * return &lt;FilterCarparks />;
+ */
+export default function FilterCarparks() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const carparks = location.state?.carparks || [];
+
+  /** @type {[Array|null, Function]} Filtered carpark results */
+  const [results, setResults] = useState(null);
+
+  /**
+   * Filter input values before applying filter.
+   * @type {{ minLots: string, lotType: string }}
+   */
+  const [inputs, setInputs] = useState({ minLots: "", lotType: "" });
+
+  /** Stores the last applied filter values for display */
+  const [appliedFilter, setAppliedFilter] = useState(null);
+
+    /**
+   * Handles changes to filter input fields.
+   * Updates the inputs state but does not modify results immediately.
+   *
+   * @param {React.ChangeEvent&lt;HTMLInputElement|HTMLSelectElement>} e
+   */
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setInputs((prev) => ({ ...prev, [name]: value }));
+  };
+
+    /**
+   * Handles changes to filter input fields.
+   * Updates the inputs state but does not modify results immediately.
+   *
+   * @param {React.ChangeEvent&lt;HTMLInputElement|HTMLSelectElement>} e
+   */
+  const applyFilter = () => {
+    const filtered = carparks.filter((cp) => {
+      const breakdown = cp.lot_breakdown || {};
+      const { minLots, lotType } = inputs;
+
+      let available = 0;
+
+      if (lotType === "" || lotType === "Any") {
+        // sum all available lots
+        available = Object.values(breakdown).reduce(
+          (sum, t) => sum + (parseInt(t.available) || 0),
+          0
+        );
+      } else {
+        available = parseInt(breakdown[lotType]?.available || 0);
+      }
+
+      const matchesLots =
+        available >= (parseInt(minLots) || 0) || isNaN(parseInt(minLots));
+      const matchesType = lotType === "" || lotType === "Any" || breakdown[lotType];
+
+      return matchesLots &amp;&amp; matchesType;
+    });
+
+    // ✅ Only now update results
+    setResults(filtered);
+    setAppliedFilter(inputs); //lock in applied filter
+  };
+
+  /**
+   * Clears the filter inputs and resets the results.
+   */
+  const clearFilter = () => {
+    setInputs({ minLots: "", lotType: "" });
+    setResults(null);
+  };
+
+
+  return (
+    &lt;div className="filter-top">
+      &lt;h1 style = {{justifyContent: "center"}}>Filter Carparks&lt;/h1>
+
+      &lt;div>
+        &lt;label className="block">
+          Minimum Available Lots:
+          &lt;input
+            name="minLots"
+            type="number"
+            value={inputs.minLots}
+            onChange ={handleChange}
+          />
+        &lt;/label>
+        &lt;br />
+        &lt;label className="block">
+          Lot Type: {" "}
+          &lt;select
+            name="lotType"
+            value={inputs.lotType}
+            onChange={handleChange}
+          >
+            &lt;option value="">Any&lt;/option>
+            &lt;option value="C">Car&lt;/option>
+            &lt;option value="H">Heavy Vehicle&lt;/option>
+            &lt;option value="M">Motorcycle&lt;/option>
+          &lt;/select>
+        &lt;/label>
+
+        &lt;div className="filter-buttons">
+          &lt;button
+            onClick={applyFilter}
+          >
+            Apply Filter
+          &lt;/button>
+          &lt;button
+            onClick={clearFilter}
+          >
+            Clear Filter
+          &lt;/button>
+          &lt;button
+            onClick={() => navigate("/main")}
+          >
+            Back
+          &lt;/button>
+        &lt;/div>
+      &lt;/div>
+
+      {results &amp;&amp; (
+        &lt;div className="results">
+          &lt;h2>
+            {results.length} carparks found:
+          &lt;/h2>
+          &lt;ul className="results-list">
+            {results.map((cp) => {
+              const breakdown = cp.lot_breakdown || {};
+              const { lotType } = appliedFilter;
+
+              const lotData =
+                lotType === "" || lotType === "Any"
+                  ? Object.values(breakdown).reduce(
+                      (sum, t) => sum + (parseInt(t.available) || 0),
+                      0
+                    )
+                  : breakdown[lotType];
+
+              const display =
+                lotType === "" || lotType === "Any"
+                  ? `${lotData} available (all types)`
+                  : lotData
+                  ? `${lotData.available}/${lotData.total} (${lotType})`
+                  : `No data for ${lotType}`;
+
+              return (
+                &lt;li key={cp.car_park_no}>
+                  &lt;strong>{cp.car_park_no}&lt;/strong> — {display}
+                &lt;/li>
+              );
+            })}
+          &lt;/ul>
+        &lt;/div>
+      )}
+    &lt;/div>
+  );
+}
+
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#CreateAcc">CreateAcc</a></li><li><a href="global.html#FlyToLocation">FlyToLocation</a></li><li><a href="global.html#Login">Login</a></li><li><a href="global.html#TrackingContext">TrackingContext</a></li><li><a href="global.html#TrackingProvider">TrackingProvider</a></li><li><a href="global.html#svy21ToWgs84">svy21ToWgs84</a></li><li><a href="global.html#useTracking">useTracking</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Sun Nov 09 2025 00:59:32 GMT+0800 (Malaysia Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

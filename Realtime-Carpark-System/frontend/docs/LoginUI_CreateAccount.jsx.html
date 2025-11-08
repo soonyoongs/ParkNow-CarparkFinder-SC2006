@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: LoginUI/CreateAccount.jsx</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: LoginUI/CreateAccount.jsx</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+/**
+ * CreateAcc component allows users to create a new account.
+ * It validates the input fields (name, vehicle number, email, password),
+ * ensures passwords match, validates Singapore vehicle numbers,
+ * and sends a POST request to the backend API to create the account.
+ *
+ * @component
+ * @example
+ * return &lt;CreateAcc />;
+ */
+export const CreateAcc = () => {
+  const [name, setName] = useState("");
+  const [vehicleNumber, setVehicleNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const navigate = useNavigate();
+
+  // Singapore vehicle number regex: S + 1–2 letters + up to 4 digits + 1 letter
+  const sgPlateRegex = /^S[A-Z]{1,2}\d{1,4}[A-Z]$/i;
+
+  /**
+   * Handles the form submission for creating a new account.
+   * Validates password match, vehicle number format, and password length.
+   * Sends a POST request to the backend API and handles success/error messages.
+   *
+   * @param {React.FormEvent&lt;HTMLFormElement>} e - The form submit event
+   * @returns {Promise&lt;void>}
+   */
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // Check password match
+    if (password !== confirmPassword) {
+      setMessage("❌ Passwords do not match");
+      return;
+    }
+
+    // Validate vehicle number
+    if (!sgPlateRegex.test(vehicleNumber)) {
+      setMessage("❌ Invalid Singapore vehicle number format (e.g., SBA1234A)");
+      return;
+    }
+
+    // Validate password length
+    if (password.length &lt; 8) {
+      setMessage("❌ Password must be at least 8 characters long");
+      return;
+    }
+
+    try {
+      const response = await fetch("http://localhost:5000/api/createacc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, vehicleNumber, email, password }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage("✅ Account created successfully!");
+        setTimeout(() => navigate("/auth/login"), 1500);
+      } else {
+        setMessage(`⚠️ ${data.error || "Registration failed"}`);
+      }
+    } catch (error) {
+      console.error("Error creating account:", error);
+      setMessage("⚠️ Server error. Please try again later.");
+    }
+  };
+
+  return (
+    &lt;div className="login-page">
+      &lt;header>Create Account&lt;/header>
+      &lt;form className="login-form" onSubmit={handleSubmit}>
+        &lt;label>Name&lt;/label>
+        &lt;input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Enter your name"
+          required
+        />
+
+        &lt;label>Vehicle Number&lt;/label>
+        &lt;input
+          type="text"
+          value={vehicleNumber}
+          onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+          placeholder="e.g. SBA1234A"
+          required
+        />
+
+        &lt;label>Email&lt;/label>
+        &lt;input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Enter your email"
+          required
+        />
+
+        &lt;label>Password&lt;/label>
+        &lt;input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="At least 8 characters"
+          required
+        />
+
+        &lt;label>Confirm Password&lt;/label>
+        &lt;input
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Confirm password"
+          required
+        />
+
+        &lt;button type="submit">Create Account&lt;/button>
+      &lt;/form>
+
+      {message &amp;&amp; &lt;p style={{ marginTop: "10px" }}>{message}&lt;/p>}
+
+      &lt;p style={{ marginTop: "10px" }}>
+        Already have an account?{" "}
+        &lt;a href="/login">Login&lt;/a>
+      &lt;/p>
+    &lt;/div>
+  );
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#CreateAcc">CreateAcc</a></li><li><a href="global.html#FlyToLocation">FlyToLocation</a></li><li><a href="global.html#Login">Login</a></li><li><a href="global.html#TrackingContext">TrackingContext</a></li><li><a href="global.html#TrackingProvider">TrackingProvider</a></li><li><a href="global.html#svy21ToWgs84">svy21ToWgs84</a></li><li><a href="global.html#useTracking">useTracking</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Sun Nov 09 2025 00:59:32 GMT+0800 (Malaysia Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

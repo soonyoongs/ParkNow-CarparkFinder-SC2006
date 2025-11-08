@@ -93,7 +93,10 @@ export default function CarparkMap() {
   {/* Get user live location */}
   useEffect(() => {
   if (!("geolocation" in navigator)) {
-    setLocationError("Geolocation not supported by your browser.");
+    const msg = "Can't detect live location: Geolocation not supported by your browser.";
+    setLocationError(msg);
+    // Notify user immediately
+    alert(msg);
     return;
   }
 
@@ -103,7 +106,12 @@ export default function CarparkMap() {
       const { latitude, longitude, accuracy } = pos.coords;
       setUserLocation({ latitude, longitude, accuracy });
     },
-    (err) => setLocationError(err.message),
+    (err) => {
+      const msg = err?.message || "Can't detect live location.";
+      setLocationError(msg);
+      // Show an immediate alert to the user so they don't miss the issue
+      alert("Can't detect live location: " + msg);
+    },
     {
       enableHighAccuracy: true,
       maximumAge: 5000,
@@ -111,8 +119,8 @@ export default function CarparkMap() {
     }
   );
 
-  // Cleanup on unmount
-  return () => navigator.geolocation.clearWatch(watchId);
+  // Cleanup on unmount (only clear if watchId defined)
+  return () => { if (typeof watchId !== 'undefined') navigator.geolocation.clearWatch(watchId); };
 }, []);
 
 
@@ -297,6 +305,13 @@ const query = (searchQuery || "").trim().toLowerCase();
       >
         Logout
       </button>
+
+      {/* Location error banner */}
+      {locationError && (
+        <div style={{ background: '#fff3f3', color: '#8b0000', padding: '8px 12px', borderRadius: 6, margin: '8px 0', border: '1px solid #f5c2c2' }}>
+          ⚠️ Can't detect live location: {locationError}
+        </div>
+      )}
 
       {/* 🔍 Search bar */}
       <div className="search-bar">

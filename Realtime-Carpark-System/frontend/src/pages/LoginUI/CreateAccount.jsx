@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+/**
+ * CreateAcc component allows users to create a new account.
+ * It validates the input fields (name, vehicle number, email, password),
+ * ensures passwords match, validates Singapore vehicle numbers,
+ * and sends a POST request to the backend API to create the account.
+ *
+ * @component
+ * @example
+ * return <CreateAcc />;
+ */
 export const CreateAcc = () => {
   const [name, setName] = useState("");
   const [vehicleNumber, setVehicleNumber] = useState("");
@@ -13,6 +23,14 @@ export const CreateAcc = () => {
   // Singapore vehicle number regex: S + 1–2 letters + up to 4 digits + 1 letter
   const sgPlateRegex = /^S[A-Z]{1,2}\d{1,4}[A-Z]$/i;
 
+  /**
+   * Handles the form submission for creating a new account.
+   * Validates password match, vehicle number format, and password length.
+   * Sends a POST request to the backend API and handles success/error messages.
+   *
+   * @param {React.FormEvent<HTMLFormElement>} e - The form submit event
+   * @returns {Promise<void>}
+   */
   const handleSubmit = async (e) => {
     e.preventDefault();
 

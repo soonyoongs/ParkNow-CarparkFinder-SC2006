@@ -1,14 +1,34 @@
 import { useState, useEffect, createContext, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 
-
+/**
+ * Context for tracking parking sessions.
+ * Stores session state, start location, elapsed time, and provides functions
+ * to start, stop, and reset tracking.
+ */
 const TrackingContext = createContext(null);
 
-// Provider to keep the timer running across routes
+/**
+ * Provider component for parking tracking.
+ * Wrap your app or relevant component tree with this provider to maintain
+ * tracking state across routes.
+ *
+ * @param {Object} props
+ * @param {React.ReactNode} props.children - child components to wrap
+ */
 export function TrackingProvider({ children }) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  /** Whether a parking session is currently active */
   const [isTracking, setIsTracking] = useState(false);
+
+  /** Timestamp of the current session start */
   const [sessionStart, setSessionStart] = useState(null);
+
+  /**
+   * Start location object for the session, persisted in sessionStorage.
+   * Example: { car_park_no, address, latitude, longitude }
+   */
   const [startLocation, setStartLocation] = useState(() => {
     try {
       const raw = sessionStorage.getItem("tracking_startLocation");
@@ -18,7 +38,7 @@ export function TrackingProvider({ children }) {
     }
   });
 
-
+/** Update elapsed time every second if tracking is active */
   useEffect(() => {
     let interval = null;
     if (isTracking) {
@@ -33,9 +53,15 @@ export function TrackingProvider({ children }) {
     };
   }, [isTracking, sessionStart]);
 
+  /**
+   * Start a parking session.
+   *
+   * @param {Object|null} location - Optional carpark location to start session at
+   * @property {string} location.car_park_no - Carpark number
+   * @property {string} location.address - Carpark address
+   */
   const startTracking = (location = null) => {
     const start = new Date()
-    console.log("Start time (ms):", start);
     const weekday = start.getDay(); // 0 (Sun) to 6 (Sat)
     console.log("Starting tracking at:", new Date(start).toISOString());
     setSessionStart(start);
@@ -65,6 +91,10 @@ export function TrackingProvider({ children }) {
     .catch((err) => console.error("Failed to calculate fee:", err));
   };
 
+  /**
+   * Stop the current parking session.
+   * Saves last stopped location and removes active session state.
+   */
   const stopTracking = () => {
     setIsTracking(false);
   
@@ -72,10 +102,7 @@ export function TrackingProvider({ children }) {
       if (startLocation) {
         sessionStorage.setItem("tracking_lastStopped", JSON.stringify(startLocation));
         sessionStorage.removeItem("tracking_activeSession");
-      } else {
-        // if no startLocation in state, ensure any in sessionStorage remains
-      }
-
+      } 
       // remove live startLocation so provider reflects stopped state
       setStartLocation(null);
       sessionStorage.removeItem("tracking_startLocation");
@@ -95,6 +122,7 @@ export function TrackingProvider({ children }) {
     }
   };
 
+  /** Reset all tracking state and elapsed time */
   const resetTracking = () => {
     setIsTracking(false);
     setSessionStart(null);
@@ -120,11 +148,18 @@ export function TrackingProvider({ children }) {
   );
 }
 
+/** Custom hook to access tracking context */
 export function useTracking() {
   return useContext(TrackingContext);
 }
 
-// UI component that consumes the tracking context
+/**
+ * TrackParking component
+ * UI for displaying elapsed parking time, estimated fee,
+ * and stopping the current parking session.
+ *
+ * Consumes tracking context from TrackingProvider.
+ */
 export default function TrackParking() {
   const { elapsedSeconds, isTracking, stopTracking, startLocation } = useTracking();
   const [showSummary, setShowSummary] = useState(false);
@@ -140,7 +175,8 @@ export default function TrackParking() {
   };
 
   const goBack = () => navigate("/main");
-  console.log("Start Location:", startLocation);
+
+  // Label for the current tracked location
   let locLabel = "No location recorded";
   if (startLocation) {
     const cpno =  startLocation.car_park_no;

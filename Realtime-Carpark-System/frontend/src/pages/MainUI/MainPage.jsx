@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTracking } from "../ParkingSessionUI/tracking";
 import {
@@ -15,8 +15,8 @@ import yellow from "../../img/yellow.png";
 import green from "../../img/green.png";
 import userMarker from "../../img/pin-map.png";
 
+// Fix Leaflet's default icon paths
 delete L.Icon.Default.prototype._getIconUrl;
-
 L.Icon.Default.mergeOptions({
   iconRetinaUrl:
     "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
@@ -26,7 +26,13 @@ L.Icon.Default.mergeOptions({
     "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
-// 🧮 Replace with your real conversion logic
+/**
+ * Converts SVY21 coordinates (Singapore's grid system) to WGS84 lat/lng.
+ *
+ * @param {number} x - Easting in SVY21
+ * @param {number} y - Northing in SVY21
+ * @returns {{lat: number, lng: number}} Latitude and Longitude in WGS84
+ */
 function svy21ToWgs84(x, y) {
   const degToRad = Math.PI / 180;
   const radToDeg = 180 / Math.PI;
@@ -68,7 +74,13 @@ function svy21ToWgs84(x, y) {
   return { lat: latFinal * radToDeg, lng: lng * radToDeg };
 }
 
-// 📍 Fly map to selected carpark
+
+/**
+ * Component that flies the map to a given location when `position` changes.
+ *
+ * @param {{position: [number, number] | null}} props
+ * @returns {null}
+ */
 function FlyToLocation({ position }) {
   const map = useMap();
   useEffect(() => {
@@ -77,6 +89,14 @@ function FlyToLocation({ position }) {
   return null;
 }
 
+/**
+ * CarparkMap component displays a map with carpark locations,
+ * real-time availability, user location, search and filter functionality.
+ *
+ * @component
+ * @example
+ * return <CarparkMap />;
+ */
 export default function CarparkMap() {
   const [carparks, setCarparks] = useState([]);
   const [filtered, setFiltered] = useState([]);
@@ -89,8 +109,12 @@ export default function CarparkMap() {
 
   const { isTracking, startTracking } = useTracking();
   const navigate = useNavigate();
+  const mapRef = useRef(null);
 
-  {/* Get user live location */}
+ /**
+   * Get user's live location using Geolocation API.
+   * Updates `userLocation` state and handles errors.
+   */
   useEffect(() => {
   if (!("geolocation" in navigator)) {
     const msg = "Can't detect live location: Geolocation not supported by your browser.";
@@ -123,8 +147,45 @@ export default function CarparkMap() {
   return () => { if (typeof watchId !== 'undefined') navigator.geolocation.clearWatch(watchId); };
 }, []);
 
+/**
+ * FlyToUser Component
+ * ------------------
+ * Automatically moves (flies) a Leaflet map to the user's current location
+ * whenever the `userLocation` prop changes.
+ *
+ * @component
+ *
+ * @param {Object} props - Component props
+ * @param {{ latitude: number, longitude: number }} props.userLocation - 
+ *        The user's current GPS coordinates. Must contain `latitude` and `longitude`.
+ *
+ * @example
+ * // Example usage inside a MapContainer
+ * <MapContainer center={[1.3521, 103.8198]} zoom={12} style={{ height: '100%', width: '100%' }}>
+ *   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+ *   {userLocation && <FlyToUser userLocation={userLocation} />}
+ * </MapContainer>
+ *
+ * @notes
+ * - Requires `useMap` from `react-leaflet` to access the map instance.
+ * - The map will fly to the new position smoothly whenever `userLocation` changes.
+ * - Zoom level is fixed at 15, can be customized if needed.
+ */
+function FlyToUser({ userLocation }) {
+  const map = useMap();
+  useEffect(() => {
+    if (userLocation) {
+      map.flyTo([userLocation.latitude, userLocation.longitude], 15);
+    }
+  }, [userLocation, map]);
+  return null;
+}
 
-  {/*🗂️ Fetch carpark info + availability*/} 
+  /**
+   * Fetch carpark info and availability from backend API.
+   * Merges info and availability, converts coordinates, and updates state.
+   * Refreshes every 60 seconds.
+   */
   useEffect(() => {
     async function fetchCarparks() {
       try {
@@ -187,7 +248,6 @@ const total_lots = totalLots || "N/A";
             };
           })
           .filter((cp) => cp.latitude && cp.longitude);
-        //  console.log("Merged sample:", merged.slice(0, 5));
         setCarparks(merged);
         setFiltered(merged);
         setLastUpdated(new Date().toLocaleTimeString());
@@ -206,7 +266,11 @@ const total_lots = totalLots || "N/A";
     return () => clearInterval(interval); //cleanup on unmount
   }, []);
 
-  // Custom marker icons based on availability
+  /**
+   * Returns a Leaflet icon based on number of available lots.
+   * @param {number|string} lots - Number of available lots or "N/A"
+   * @returns {L.Icon} Leaflet icon instance
+   */
   const getMarkerIcon = (lots) => {
   let iconImg;
     const color = lots === "N/A" ? "default" : lots <10 ? "red" : lots < 30 ? "yellow" : "green";
@@ -224,33 +288,15 @@ const total_lots = totalLots || "N/A";
   });
 };
 
-  // 🔍 Search behavior (replaces setupSearch)
+/**
+   * Handles search input and filters carparks locally by carpark number.
+   */
 const handleSearch = async () => {
   if (!carparks.length) {
     alert("Carpark data not loaded yet, please wait.");
     return;
   }
 
-//   const query = searchQuery.trim().toLowerCase();
-
-//   try {
-//     const res = await fetch("http://localhost:5000/api/carparks", {
-//       method: "GET",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ query }),
-//     });
-
-//     if (!res.ok) throw new Error("Backend filter failed");
-//     const filteredData = await res.json();
-//     setFiltered(filteredData);
-//   } catch (err) {
-//     console.error("Backend filtering failed, using local filter:", err);
-//     const localResults = carparks.filter((cp) =>
-//       cp.car_park_no.toLowerCase().includes(query)
-//     );
-//     setFiltered(localResults);
-//   }
-// };
 const query = (searchQuery || "").trim().toLowerCase();
   if (!query) {
     setFiltered(carparks);
@@ -267,7 +313,10 @@ const query = (searchQuery || "").trim().toLowerCase();
   setFiltered(localResults);
 };
 
-  // 🧭 Center map and highlight selected carpark
+  /**
+   * Selects a carpark by number and centers the map on it.
+   * @param {string} carparkNo
+   */
   const selectCarpark = (carparkNo) => {
     const cp = carparks.find((c) => c.car_park_no === carparkNo);
     if (cp) setSelected([cp.latitude, cp.longitude]);
@@ -275,7 +324,10 @@ const query = (searchQuery || "").trim().toLowerCase();
 
   if (loading) return <p className="p-4">Loading carparks...</p>;
 
-  // add handler for "Track My Parking" button
+  /**
+   * Handles "Track My Parking" button click.
+   * Redirects user to tracking page or starts a session if none active.
+   */
   const handleTrackMyParking = () => {
     if (isTracking) {
       // go to the running tracking page
@@ -289,6 +341,9 @@ const query = (searchQuery || "").trim().toLowerCase();
     }
   };
 
+  /**
+   * Logs out the user by removing the token and redirecting to login.
+   */
     const handleLogout = async () => {
   const confirmed = window.confirm("Confirm logout?");
   if (!confirmed) return; // stay on the same page when user cancels
@@ -345,6 +400,7 @@ const query = (searchQuery || "").trim().toLowerCase();
     {/* 🗺️ Map */}
       <div className="map">
         <MapContainer
+          ref={mapRef}
           className="map-container"
           center={[1.3521, 103.8198]}
           zoom={12}
@@ -357,6 +413,9 @@ const query = (searchQuery || "").trim().toLowerCase();
 
           {/* Move map when selecting */}
           <FlyToLocation position={selected} />
+
+          {/* Fly to user */}
+          {userLocation && <FlyToUser userLocation={userLocation} />}
 
           {/* Carpark Markers */}
 
@@ -385,7 +444,7 @@ const query = (searchQuery || "").trim().toLowerCase();
             </Marker>
           ))}
 
-          {/* 🧍‍♂️ User’s live location marker */}
+          {/*User’s live location marker */}
     {userLocation && (
       <Marker
       position={[userLocation.latitude, userLocation.longitude]}

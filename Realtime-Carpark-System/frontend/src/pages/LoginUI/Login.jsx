@@ -1,12 +1,27 @@
-import React, { useState, useEffect } from "react";
-import {useNavigate, Navigate} from "react-router-dom";
+import { useState, useEffect } from "react";
+import {useNavigate} from "react-router-dom";
 
+/**
+ * Login component allows existing users to log in.
+ * It validates the user's email and password, sends a POST request
+ * to the backend API, and stores the authentication token in localStorage.
+ * If a token is already present (i.e. never logged out from previous sessions), 
+ * it redirects the user to the main page.
+ *
+ * @component
+ * @example
+ * return <Login />;
+ */
 export const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
   
+  /**
+   * useEffect hook to check for existing token in localStorage.
+   * If a token exists, navigate to the main page.
+   */
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (token) {
@@ -14,6 +29,14 @@ export const Login = () => {
     }
   }, [navigate]);
 
+   /**
+   * Handles form submission for logging in.
+   * Sends email and password to backend API for authentication.
+   * Saves token to localStorage on success and redirects to main page.
+   *
+   * @param {React.FormEvent<HTMLFormElement>} e - Form submit event
+   * @returns {Promise<void>}
+   */
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -30,7 +53,7 @@ export const Login = () => {
         setMessage("✅ Login successful!");
         localStorage.setItem("token", data.token); // save token
         
-        // 👇 Redirect to Home page after 1 second
+        // Redirect to Home page after 1 second
         setTimeout(() => navigate("/main", {replace: true}), 1000);
       } else {
         setMessage("❌ Invalid email or password");

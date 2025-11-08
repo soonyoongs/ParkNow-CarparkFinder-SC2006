@@ -1,21 +1,51 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+/**
+ * FilterCarparks component allows users to filter carparks based on:
+ * - Minimum available lots
+ * - Lot type (Car, Heavy Vehicle, Motorcycle)
+ * 
+ * Displays filtered results and allows the user to clear the filter or navigate back.
+ *
+ * @component
+ * @example
+ * return <FilterCarparks />;
+ */
 export default function FilterCarparks() {
   const location = useLocation();
   const navigate = useNavigate();
   const carparks = location.state?.carparks || [];
 
+  /** @type {[Array|null, Function]} Filtered carpark results */
   const [results, setResults] = useState(null);
+
+  /**
+   * Filter input values before applying filter.
+   * @type {{ minLots: string, lotType: string }}
+   */
   const [inputs, setInputs] = useState({ minLots: "", lotType: "" });
+
+  /** Stores the last applied filter values for display */
   const [appliedFilter, setAppliedFilter] = useState(null);
 
-  // Update filter inputs (does NOT affect results)
+    /**
+   * Handles changes to filter input fields.
+   * Updates the inputs state but does not modify results immediately.
+   *
+   * @param {React.ChangeEvent<HTMLInputElement|HTMLSelectElement>} e
+   */
   const handleChange = (e) => {
     const { name, value } = e.target;
     setInputs((prev) => ({ ...prev, [name]: value }));
   };
 
+    /**
+   * Handles changes to filter input fields.
+   * Updates the inputs state but does not modify results immediately.
+   *
+   * @param {React.ChangeEvent<HTMLInputElement|HTMLSelectElement>} e
+   */
   const applyFilter = () => {
     const filtered = carparks.filter((cp) => {
       const breakdown = cp.lot_breakdown || {};
@@ -45,6 +75,9 @@ export default function FilterCarparks() {
     setAppliedFilter(inputs); //lock in applied filter
   };
 
+  /**
+   * Clears the filter inputs and resets the results.
+   */
   const clearFilter = () => {
     setInputs({ minLots: "", lotType: "" });
     setResults(null);

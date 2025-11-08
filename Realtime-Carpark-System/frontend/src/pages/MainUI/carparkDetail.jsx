@@ -1,18 +1,39 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTracking } from "../ParkingSessionUI/tracking";
 
+/**
+ * CarparkDetail component displays detailed information for a selected carpark.
+ * It allows the user to start a parking session, navigate to the carpark on Google Maps,
+ * and view available lots by type.
+ *
+ * @component
+ * @example
+ * return <CarparkDetail />;
+ */
 export default function CarparkDetail() {
   const { startTracking, isTracking, startLocation } = useTracking();
   const [carpark, setCarpark] = useState(null);
   const navigate = useNavigate();
 
+   /**
+   * Load the selected carpark from localStorage when component mounts.
+   */
   useEffect(() => {
     const cp = JSON.parse(localStorage.getItem("selectedCarpark"));
     if (cp) setCarpark(cp);
   }, []);
 
-  // ==== SAVE LOCATION ====
+   /**
+   * Starts a parking session at the given carpark.
+   * Handles cases for:
+   * - No prior sessions
+   * - Active session at the same or different carpark
+   * - Previously stopped session
+   * Saves the carpark to localStorage and updates sessionStorage accordingly.
+   *
+   * @param {Object} cp - Carpark object selected by the user
+   */
   const saveCurrentLocation = (cp) => {
     const allSaved = JSON.parse(localStorage.getItem("allSavedLocations") || "[]");
     const alreadySaved = allSaved.some((item) => item.car_park_no === cp.car_park_no);
@@ -88,6 +109,11 @@ export default function CarparkDetail() {
     navigate("/track");
   };
 
+  /**
+   * Opens Google Maps in a new tab for navigation to the carpark.
+   *
+   * @param {Object} cp - Carpark object
+   */
   const handleNavigate = (cp) => {
     window.open(
       `https://www.google.com/maps/search/?api=1&query=${cp.latitude},${cp.longitude}`,

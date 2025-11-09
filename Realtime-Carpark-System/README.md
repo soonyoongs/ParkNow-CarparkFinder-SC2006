@@ -29,7 +29,20 @@ Users can **filter carparks**, **view live lot data**, **navigate via Google Map
 
 ## ⚙️ Project Structure
 <pre>  
-  ```bash real-time-carpark-system/ │ ├── backend/ │ ├── mainapplication.py │ ├── requirements.txt │ ├── routes/ │ └── models/ │ ├── frontend/ │ ├── src/ │ ├── package.json │ └── public/ │ └── README.md ``` </pre>
+  ```bash 
+real-time-carpark-system/ │
+├── backend/
+│   ├── mainapplication.py
+│   ├── requirements.txt
+│   ├── routes/
+│   └── models/
+│
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── public/
+│
+└── README.md ``` </pre>
 
 
 ---

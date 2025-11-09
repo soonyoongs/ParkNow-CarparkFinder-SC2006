@@ -110,3 +110,26 @@ npm start
 The React app should start at http://localhost:3000
 
 ---
+
+### 🔑 API Endpoints (Backend Overview)
+| Endpoint | Method | Description|
+|--------|-------------| --------|
+| `/api/createacc` | POST, OPTIONS | Create account |
+| `/api/auth/login`| POST | Login |
+| `/api/carparks` | GET | Retrieve all carpark availability data |
+| `/api/calculate_fee` | POST, OPTIONS | Calculate estimated parking fee |
+
+---
+
+This project is developed for educational purposes!
+
+---
+
+### 👨‍💻 Author
+SC2006 SCS7 Group E 
+| Name | Username |
+|--------|-------------|
+| Woo Jia Ern | soonyoongs |
+| Ye Qianshu| qianshu01 |
+| Vaishnav Yesha Jitesh | yesha41 |
+| Zhang Junzhe | zhangjz123456 |

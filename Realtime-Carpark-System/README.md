@@ -31,13 +31,14 @@ Users can **filter carparks**, **view live lot data**, **navigate via Google Map
 <pre>  
 real-time-carpark-system/ │
 ├── backend/
-│   ├── mainapplication.py
-│   ├── requirements.txt
-│   ├── routes/
-│   └── models/
+|   └── py_version_W9
+│       └── mainapplication.py
+│   └── requirements.txt
 │
 ├── frontend/
-│   ├── src/
+│   └── docs/
+|       └── index.html
+|   ├── src/
 │   ├── package.json
 │   └── public/
 │

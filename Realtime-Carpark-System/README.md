@@ -87,3 +87,24 @@ flask run
 The Flask server should start at http://localhost:5000
 
 ---
+
+### 3️⃣ Frontend Setup (React)
+```bash
+cd ../frontend
+npm install
+```
+
+Create a .env file in /frontend and include:
+```env
+REACT_APP_BACKEND_URL=http://localhost:5000
+REACT_APP_GOOGLE_MAPS_API_KEY=your_google_maps_api_key
+```
+
+Start the frontend at /src:
+```bash
+npm start
+```
+
+The React app should start at http://localhost:3000
+
+---

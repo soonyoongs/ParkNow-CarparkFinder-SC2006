@@ -29,7 +29,6 @@ Users can **filter carparks**, **view live lot data**, **navigate via Google Map
 
 ## ⚙️ Project Structure
 <pre>  
- 
 real-time-carpark-system/ │
 ├── backend/
 │   ├── mainapplication.py

@@ -65,3 +65,25 @@ Before starting, ensure you have:
 ```bash
 git clone https://github.com/<your-username>/Realtime-Carpark-System.git
 cd Realtime-Carpark-System
+
+### 2️⃣ Backend Setup
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate   # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+
+Create a .env file in /backend and include:
+```env
+FLASK_APP=app.py
+FLASK_ENV=development
+API_BASE_URL=https://api.data.gov.sg/v1/transport/carpark-availability
+GOOGLE_MAPS_API_KEY=your_google_maps_api_key
+
+Run the backend:
+```bash
+flask run
+
+The Flask server should start at http://localhost:5000
+
+---
